@@ -1,0 +1,94 @@
+/* Google Material You (M3) Dynamic Token Palette & Boutique Styling */
+:root {
+  /* M3 Light Tonal Palettes (Rose Quartz & Warm Ochre / Royal Purple accents) */
+  --md-sys-color-primary: #7d4e57;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #ffd9de;
+  --md-sys-color-on-primary-container: #320c16;
+
+  --md-sys-color-secondary: #74565a;
+  --md-sys-color-on-secondary: #ffffff;
+  --md-sys-color-secondary-container: #ffd9de;
+  --md-sys-color-on-secondary-container: #2b1519;
+
+  --md-sys-color-tertiary: #7b5733;
+  --md-sys-color-on-tertiary: #ffffff;
+  --md-sys-color-tertiary-container: #feddbd;
+  --md-sys-color-on-tertiary-container: #2c1600;
+
+  --md-sys-color-surface: #fff8f8;
+  --md-sys-color-on-surface: #21191a;
+  --md-sys-color-surface-variant: #f3dddf;
+  --md-sys-color-on-surface-variant: #524345;
+  --md-sys-color-surface-container-lowest: #ffffff;
+  --md-sys-color-surface-container-low: #fdf1f2;
+  --md-sys-color-surface-container: #f7ebeb;
+  --md-sys-color-surface-container-high: #f1e5e6;
+  --md-sys-color-surface-container-highest: #ecdfdf;
+
+  --md-sys-color-outline: #847375;
+  --md-sys-color-outline-variant: #d6c2c4;
+
+  --md-sys-color-whatsapp: #25D366;
+  --md-sys-color-gold: #c59b27;
+
+  /* M3 Shapes & Radii */
+  --md-shape-xs: 4px;
+  --md-shape-sm: 8px;
+  --md-shape-md: 12px;
+  --md-shape-lg: 16px;
+  --md-shape-xl: 28px;
+  --md-shape-full: 9999px;
+
+  /* Elevations */
+  --md-elevation-1: 0 1px 3px 1px rgba(0,0,0,0.1), 0 1px 2px 0 rgba(0,0,0,0.06);
+  --md-elevation-2: 0 2px 6px 2px rgba(0,0,0,0.1), 0 1px 2px 0 rgba(0,0,0,0.06);
+  --md-elevation-3: 0 4px 8px 3px rgba(0,0,0,0.1), 0 1px 3px 0 rgba(0,0,0,0.08);
+  --md-elevation-4: 0 6px 10px 4px rgba(0,0,0,0.1), 0 2px 3px 0 rgba(0,0,0,0.08);
+
+  --font-serif: 'Playfair Display', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Material Symbols Icon helper */
+.icon {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 20px;
+  line-height: 1;
+  display: inline-block;
+  text-transform: none;
+  letter-spacing: normal;
+  word-wrap: normal;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--md-sys-color-surface-container);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--md-sys-color-outline-variant);
+  border-radius: var(--md-shape-full);
+}

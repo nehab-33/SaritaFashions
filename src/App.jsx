@@ -1,0 +1,310 @@
+import React, { useState } from 'react';
+import Header from './components/Header';
+import InstagramHero from './components/InstagramHero';
+import ProductCard from './components/ProductCard';
+import ProductModal from './components/ProductModal';
+import CartDrawer from './components/CartDrawer';
+import StoryViewerModal from './components/StoryViewerModal';
+import WishlistModal from './components/WishlistModal';
+import { PRODUCTS } from './data/products';
+
+export default function App() {
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [selectedCraft, setSelectedCraft] = useState('All');
+  const [cartItems, setCartItems] = useState([
+    PRODUCTS[0]
+  ]);
+  const [wishlist, setWishlist] = useState([
+    PRODUCTS[1]
+  ]);
+  const [activeProduct, setActiveProduct] = useState(null);
+  const [activeStory, setActiveStory] = useState(null);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isWishlistOpen, setIsWishlistOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [toastMessage, setToastMessage] = useState('');
+
+  const crafts = ['All', 'Handloom Kadhwa Zari', 'Kalamkari Hand Painted', 'Zardozi Embroidery', 'Lucknowi Hand Chikankari'];
+
+  // Toast notification helper
+  const showToast = (msg) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(''), 3000);
+  };
+
+  // Toggle Wishlist
+  const handleToggleWishlist = (product) => {
+    if (wishlist.some(item => item.id === product.id)) {
+      setWishlist(prev => prev.filter(item => item.id !== product.id));
+      showToast(`Removed from wishlist: ${product.name}`);
+    } else {
+      setWishlist(prev => [...prev, product]);
+      showToast(`Added to wishlist: ${product.name}`);
+    }
+  };
+
+  // Filtering products
+  const filteredProducts = PRODUCTS.filter((item) => {
+    const matchesCategory = selectedCategory === 'All' || item.category === selectedCategory;
+    const matchesCraft = selectedCraft === 'All' || item.craft === selectedCraft;
+    const query = searchQuery.toLowerCase().trim();
+    const matchesSearch = !query ||
+      item.name.toLowerCase().includes(query) ||
+      item.fabric.toLowerCase().includes(query) ||
+      item.color.toLowerCase().includes(query) ||
+      item.craft.toLowerCase().includes(query);
+    return matchesCategory && matchesCraft && matchesSearch;
+  });
+
+  const handleAddToCart = (product) => {
+    setCartItems(prev => [...prev, product]);
+    showToast(`Added to bag: ${product.name}`);
+    setIsCartOpen(true);
+  };
+
+  const handleRemoveItem = (index) => {
+    setCartItems(prev => prev.filter((_, i) => i !== index));
+    showToast('Item removed from shopping bag');
+  };
+
+  return (
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      {/* Toast Notification */}
+      {toastMessage && (
+        <div style={{
+          position: 'fixed',
+          bottom: '24px',
+          left: '50%',
+          transform: 'translateX(-50%)',
+          backgroundColor: '#320c16',
+          color: '#ffd9de',
+          padding: '10px 20px',
+          borderRadius: 'var(--md-shape-full)',
+          fontSize: '13px',
+          fontWeight: '600',
+          boxShadow: 'var(--md-elevation-3)',
+          zIndex: 400,
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px'
+        }}>
+          <span className="icon" style={{ fontSize: '18px' }}>check_circle</span>
+          <span>{toastMessage}</span>
+        </div>
+      )}
+
+      {/* Material You Navigation Header */}
+      <Header
+        cartCount={cartItems.length}
+        onOpenCart={() => setIsCartOpen(true)}
+        activeCategory={selectedCategory}
+        onCategorySelect={setSelectedCategory}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        wishlistCount={wishlist.length}
+        onOpenWishlist={() => setIsWishlistOpen(true)}
+      />
+
+      {/* Instagram Spotlight & Brand Narrative */}
+      <InstagramHero
+        onExploreClick={() => {
+          document.getElementById('catalog-grid')?.scrollIntoView({ behavior: 'smooth' });
+        }}
+        onSelectStory={setActiveStory}
+      />
+
+      {/* Catalog & Filter Section */}
+      <main id="catalog-grid" style={{ maxWidth: '1280px', margin: '0 auto', padding: '24px 20px', flexGrow: 1, width: '100%' }}>
+        {/* Craft / Weave Filter Chips */}
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+          marginBottom: '20px',
+          overflowX: 'auto',
+          paddingBottom: '4px'
+        }}>
+          <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--md-sys-color-outline)', whiteSpace: 'nowrap' }}>
+            Filter by Craft:
+          </span>
+          {crafts.map(c => {
+            const isCraftActive = selectedCraft === c;
+            return (
+              <button
+                key={c}
+                onClick={() => setSelectedCraft(c)}
+                style={{
+                  padding: '5px 14px',
+                  borderRadius: 'var(--md-shape-full)',
+                  border: isCraftActive ? 'none' : '1px solid var(--md-sys-color-outline-variant)',
+                  backgroundColor: isCraftActive ? 'var(--md-sys-color-secondary-container)' : 'transparent',
+                  color: isCraftActive ? 'var(--md-sys-color-on-secondary-container)' : 'var(--md-sys-color-on-surface-variant)',
+                  fontSize: '12px',
+                  fontWeight: isCraftActive ? '600' : '400',
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap'
+                }}
+              >
+                {c}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Section Header */}
+        <div style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: '20px'
+        }}>
+          <div>
+            <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '24px', fontWeight: '700' }}>
+              {selectedCategory === 'All' ? 'Curated Festive & Bridal Edit' : selectedCategory}
+            </h2>
+            <p style={{ fontSize: '13px', color: 'var(--md-sys-color-outline)' }}>
+              Showing {filteredProducts.length} pieces {searchQuery && `matching "${searchQuery}"`}
+            </p>
+          </div>
+        </div>
+
+        {/* Product Cards Grid */}
+        {filteredProducts.length === 0 ? (
+          <div style={{
+            textAlign: 'center',
+            padding: '60px 20px',
+            backgroundColor: 'var(--md-sys-color-surface-container-low)',
+            borderRadius: 'var(--md-shape-lg)'
+          }}>
+            <span className="icon" style={{ fontSize: '48px', color: 'var(--md-sys-color-outline)' }}>manage_search</span>
+            <h3 style={{ fontSize: '18px', marginTop: '12px' }}>No outfits found</h3>
+            <p style={{ fontSize: '13px', color: 'var(--md-sys-color-outline)', marginTop: '4px' }}>
+              Try searching for "silk", "organza", or reset your category and craft filters.
+            </p>
+            <button
+              onClick={() => {
+                setSelectedCategory('All');
+                setSelectedCraft('All');
+                setSearchQuery('');
+              }}
+              style={{
+                marginTop: '16px',
+                padding: '8px 20px',
+                borderRadius: 'var(--md-shape-full)',
+                backgroundColor: 'var(--md-sys-color-primary)',
+                color: 'white',
+                border: 'none',
+                cursor: 'pointer',
+                fontSize: '13px'
+              }}
+            >
+              Reset All Filters
+            </button>
+          </div>
+        ) : (
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+            gap: '24px'
+          }}>
+            {filteredProducts.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                onQuickView={setActiveProduct}
+                onAddToCart={handleAddToCart}
+                isWishlisted={wishlist.some(w => w.id === product.id)}
+                onToggleWishlist={handleToggleWishlist}
+              />
+            ))}
+          </div>
+        )}
+      </main>
+
+      {/* Footer */}
+      <footer style={{
+        backgroundColor: 'var(--md-sys-color-surface-container-highest)',
+        borderTop: '1px solid var(--md-sys-color-outline-variant)',
+        padding: '40px 20px 24px 20px',
+        marginTop: '60px'
+      }}>
+        <div style={{
+          maxWidth: '1280px',
+          margin: '0 auto',
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+          gap: '32px'
+        }}>
+          <div>
+            <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '20px', color: 'var(--md-sys-color-primary)', marginBottom: '8px' }}>
+              AURA BOUTIQUE
+            </h3>
+            <p style={{ fontSize: '13px', color: 'var(--md-sys-color-on-surface-variant)', lineHeight: 1.6 }}>
+              Celebrating Indian heritage with timeless draping, artisanal weaves, and modern silhouette tailoring.
+            </p>
+          </div>
+
+          <div>
+            <h4 style={{ fontSize: '14px', fontWeight: '700', marginBottom: '10px' }}>Custom Stitching</h4>
+            <p style={{ fontSize: '13px', color: 'var(--md-sys-color-on-surface-variant)', lineHeight: 1.6 }}>
+              Every saree order can be paired with bespoke blouse tailoring, tassels, fall & pico edge stitching.
+            </p>
+          </div>
+
+          <div>
+            <h4 style={{ fontSize: '14px', fontWeight: '700', marginBottom: '10px' }}>Direct WhatsApp Ordering</h4>
+            <p style={{ fontSize: '13px', color: 'var(--md-sys-color-on-surface-variant)', lineHeight: 1.6 }}>
+              Love an outfit featured on our Instagram feed? Send the screenshot directly over WhatsApp to check availability.
+            </p>
+          </div>
+        </div>
+
+        <div style={{
+          maxWidth: '1280px',
+          margin: '32px auto 0 auto',
+          paddingTop: '20px',
+          borderTop: '1px solid var(--md-sys-color-outline-variant)',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          fontSize: '12px',
+          color: 'var(--md-sys-color-outline)'
+        }}>
+          <span>&copy; {new Date().getFullYear()} AURA Boutique Couture. All Rights Reserved.</span>
+          <span>Sample Prototype Ready for Client Pitch</span>
+        </div>
+      </footer>
+
+      {/* Quick View / Customization Modal */}
+      <ProductModal
+        product={activeProduct}
+        onClose={() => setActiveProduct(null)}
+        onAddToCart={handleAddToCart}
+      />
+
+      {/* Shopping Bag Drawer */}
+      <CartDrawer
+        isOpen={isCartOpen}
+        onClose={() => setIsCartOpen(false)}
+        cartItems={cartItems}
+        onRemoveItem={handleRemoveItem}
+        onClearCart={() => setCartItems([])}
+      />
+
+      {/* Instagram Story Highlights Modal */}
+      <StoryViewerModal
+        story={activeStory}
+        onClose={() => setActiveStory(null)}
+      />
+
+      {/* Wishlist Modal */}
+      <WishlistModal
+        isOpen={isWishlistOpen}
+        onClose={() => setIsWishlistOpen(false)}
+        wishlist={wishlist}
+        onAddToCart={handleAddToCart}
+        onRemoveFromWishlist={(id) => setWishlist(prev => prev.filter(i => i.id !== id))}
+      />
+    </div>
+  );
+}
