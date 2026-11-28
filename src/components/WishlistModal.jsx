@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Icon from './Icon';
 
 export default function WishlistModal({ isOpen, onClose, wishlist, onAddToCart, onRemoveFromWishlist }) {
   if (!isOpen) return null;
@@ -38,13 +39,13 @@ export default function WishlistModal({ isOpen, onClose, wishlist, onAddToCart, 
           justifyContent: 'space-between'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span className="icon" style={{ color: '#d93025' }}>favorite</span>
+            <Icon name="heart" size={20} color="#d93025" fill={true} />
             <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '18px', fontWeight: '700' }}>
               Saved Wishlist ({wishlist.length})
             </h3>
           </div>
           <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
-            <span className="icon">close</span>
+            <Icon name="close" size={20} color="var(--md-sys-color-on-surface)" />
           </button>
         </div>
 
@@ -52,7 +53,7 @@ export default function WishlistModal({ isOpen, onClose, wishlist, onAddToCart, 
         <div style={{ padding: '20px', flexGrow: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '12px' }}>
           {wishlist.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '50px 0', color: 'var(--md-sys-color-outline)' }}>
-              <span className="icon" style={{ fontSize: '42px', marginBottom: '8px' }}>favorite_border</span>
+              <Icon name="heart" size={42} color="var(--md-sys-color-outline)" style={{ marginBottom: '8px' }} />
               <p>No items in your wishlist yet.</p>
               <p style={{ fontSize: '12px', marginTop: '4px' }}>Click the heart icon on any saree to save it for later.</p>
             </div>

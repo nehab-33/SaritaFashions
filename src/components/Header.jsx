@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Icon from './Icon';
 
 export default function Header({
   cartCount,
@@ -10,7 +11,6 @@ export default function Header({
   wishlistCount,
   onOpenWishlist
 }) {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const categories = ['All', 'Sarees', 'Lehenga Sarees', 'Suits & Dresses'];
 
   return (
@@ -36,7 +36,7 @@ export default function Header({
         letterSpacing: '0.4px',
         textAlign: 'center'
       }}>
-        <span className="icon" style={{ fontSize: '15px' }}>local_shipping</span>
+        <Icon name="truck" size={15} color="var(--md-sys-color-on-primary)" />
         <span>Free Express Shipping Across India on Orders Above ₹3,000 | Worldwide Dispatch Available</span>
       </div>
 
@@ -68,7 +68,7 @@ export default function Header({
             alignItems: 'center',
             justifyContent: 'center'
           }}>
-            <span className="icon" style={{ fontSize: '20px' }}>spa</span>
+            <Icon name="lotus" size={18} color="#ffffff" />
           </div>
           <div>
             <h1 style={{
@@ -95,7 +95,7 @@ export default function Header({
           </div>
         </div>
 
-        {/* Global Search Bar (Live across header) */}
+        {/* Global Search Bar */}
         <div style={{
           flex: '1',
           maxWidth: '380px',
@@ -106,7 +106,7 @@ export default function Header({
           padding: '6px 14px',
           border: '1px solid var(--md-sys-color-outline-variant)'
         }}>
-          <span className="icon" style={{ fontSize: '18px', color: 'var(--md-sys-color-outline)' }}>search</span>
+          <Icon name="search" size={16} color="var(--md-sys-color-outline)" />
           <input
             type="text"
             placeholder="Search saree, silk, color or craft..."
@@ -125,9 +125,9 @@ export default function Header({
           {searchQuery && (
             <button
               onClick={() => onSearchChange('')}
-              style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex' }}
             >
-              <span className="icon" style={{ fontSize: '16px', color: 'var(--md-sys-color-outline)' }}>close</span>
+              <Icon name="close" size={15} color="var(--md-sys-color-outline)" />
             </button>
           )}
         </div>
@@ -152,10 +152,10 @@ export default function Header({
                   transition: 'all 0.2s ease',
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '4px'
+                  gap: '6px'
                 }}
               >
-                {isActive && <span className="icon" style={{ fontSize: '15px' }}>check</span>}
+                {isActive && <Icon name="check" size={14} color="var(--md-sys-color-on-primary-container)" />}
                 {cat}
               </button>
             );
@@ -182,9 +182,12 @@ export default function Header({
               position: 'relative'
             }}
           >
-            <span className="icon" style={{ fontVariationSettings: wishlistCount > 0 ? "'FILL' 1" : "'FILL' 0" }}>
-              favorite
-            </span>
+            <Icon
+              name="heart"
+              size={18}
+              color={wishlistCount > 0 ? '#d93025' : 'var(--md-sys-color-on-surface)'}
+              fill={wishlistCount > 0}
+            />
             {wishlistCount > 0 && (
               <span style={{
                 position: 'absolute',
@@ -226,7 +229,7 @@ export default function Header({
               border: '1px solid #c2e9d2'
             }}
           >
-            <span className="icon" style={{ color: '#25D366' }}>chat</span>
+            <Icon name="whatsapp" size={16} color="#25D366" />
             <span>WhatsApp</span>
           </a>
 
@@ -248,7 +251,7 @@ export default function Header({
               boxShadow: 'var(--md-elevation-1)'
             }}
           >
-            <span className="icon" style={{ fontSize: '18px' }}>shopping_bag</span>
+            <Icon name="bag" size={17} color="var(--md-sys-color-on-primary)" />
             <span>Bag</span>
             <span style={{
               backgroundColor: 'var(--md-sys-color-primary-container)',

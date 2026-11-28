@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Icon from './Icon';
 
 export default function CartDrawer({ isOpen, onClose, cartItems, onRemoveItem, onClearCart }) {
   if (!isOpen) return null;
@@ -69,7 +70,7 @@ export default function CartDrawer({ isOpen, onClose, cartItems, onRemoveItem, o
           justifyContent: 'space-between'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span className="icon" style={{ color: 'var(--md-sys-color-primary)' }}>shopping_bag</span>
+            <Icon name="bag" size={20} color="var(--md-sys-color-primary)" />
             <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '18px', fontWeight: '700' }}>
               Your Bag ({cartItems.length})
             </h3>
@@ -83,7 +84,7 @@ export default function CartDrawer({ isOpen, onClose, cartItems, onRemoveItem, o
               color: 'var(--md-sys-color-on-surface)'
             }}
           >
-            <span className="icon">close</span>
+            <Icon name="close" size={20} color="var(--md-sys-color-on-surface)" />
           </button>
         </div>
 
@@ -91,7 +92,7 @@ export default function CartDrawer({ isOpen, onClose, cartItems, onRemoveItem, o
         <div style={{ flexGrow: 1, overflowY: 'auto', padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
           {cartItems.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--md-sys-color-outline)' }}>
-              <span className="icon" style={{ fontSize: '48px', marginBottom: '8px' }}>local_mall</span>
+              <Icon name="bag" size={48} color="var(--md-sys-color-outline)" style={{ marginBottom: '8px' }} />
               <p>Your bag is currently empty.</p>
               <p style={{ fontSize: '12px', marginTop: '6px' }}>Pick a handwoven saree or dress to get started.</p>
             </div>
@@ -124,7 +125,7 @@ export default function CartDrawer({ isOpen, onClose, cartItems, onRemoveItem, o
                       onClick={() => onRemoveItem(index)}
                       style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--md-sys-color-outline)' }}
                     >
-                      <span className="icon" style={{ fontSize: '16px' }}>delete</span>
+                      <Icon name="delete" size={16} color="var(--md-sys-color-outline)" />
                     </button>
                   </div>
                   <span style={{ fontSize: '11px', color: 'var(--md-sys-color-outline)' }}>{item.fabric}</span>
@@ -213,10 +214,10 @@ export default function CartDrawer({ isOpen, onClose, cartItems, onRemoveItem, o
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: '6px'
+                  gap: '8px'
                 }}
               >
-                <span className="icon">lock</span>
+                <Icon name="lock" size={16} color="var(--md-sys-color-on-primary)" />
                 <span>{orderPlaced ? 'Processing Payment...' : 'Instant Pay (UPI / Cards / NetBanking)'}</span>
               </button>
 
@@ -234,10 +235,10 @@ export default function CartDrawer({ isOpen, onClose, cartItems, onRemoveItem, o
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: '6px'
+                  gap: '8px'
                 }}
               >
-                <span className="icon">chat</span>
+                <Icon name="whatsapp" size={17} color="#ffffff" />
                 <span>Checkout via WhatsApp</span>
               </button>
             </div>

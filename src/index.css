@@ -1,3 +1,6 @@
+/* Load fonts directly into CSS bundle so normal refresh never drops them */
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..800;1,400..800&family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&display=swap');
+
 /* Google Material You (M3) Dynamic Token Palette & Boutique Styling */
 :root {
   /* M3 Light Tonal Palettes (Rose Quartz & Warm Ochre / Royal Purple accents) */
@@ -78,6 +81,15 @@ body {
   white-space: nowrap;
   direction: ltr;
   vertical-align: middle;
+  font-feature-settings: 'liga';
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Hide fallback ligature text until the font has loaded */
+@supports (font-variation-settings: normal) {
+  .icon {
+    overflow: hidden;
+  }
 }
 
 /* Scrollbar */

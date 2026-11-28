@@ -4,11 +4,18 @@ import ProductCard from './components/ProductCard';
 import ProductModal from './components/ProductModal';
 import CartDrawer from './components/CartDrawer';
 import WishlistModal from './components/WishlistModal';
+import Icon from './components/Icon';
 import { PRODUCTS } from './data/products';
 
 export default function App() {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedCraft, setSelectedCraft] = useState('All');
+
+  // Enforce tab title on every load/render
+  useEffect(() => {
+    document.title = 'AURA | Luxury Saree & Ethnic Couture';
+  }, []);
+
   const [cartItems, setCartItems] = useState([
     PRODUCTS[0]
   ]);
@@ -85,7 +92,7 @@ export default function App() {
           alignItems: 'center',
           gap: '8px'
         }}>
-          <span className="icon" style={{ fontSize: '18px' }}>check_circle</span>
+          <Icon name="check_circle" size={18} color="#ffd9de" />
           <span>{toastMessage}</span>
         </div>
       )}
@@ -165,7 +172,7 @@ export default function App() {
             backgroundColor: 'var(--md-sys-color-surface-container-low)',
             borderRadius: 'var(--md-shape-lg)'
           }}>
-            <span className="icon" style={{ fontSize: '48px', color: 'var(--md-sys-color-outline)' }}>manage_search</span>
+            <Icon name="manage_search" size={48} color="var(--md-sys-color-outline)" style={{ marginBottom: '8px' }} />
             <h3 style={{ fontSize: '18px', marginTop: '12px' }}>No outfits found</h3>
             <p style={{ fontSize: '13px', color: 'var(--md-sys-color-outline)', marginTop: '4px' }}>
               Try searching for "silk", "organza", or reset your category and craft filters.

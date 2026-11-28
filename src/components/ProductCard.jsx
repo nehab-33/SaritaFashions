@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Icon from './Icon';
 
 export default function ProductCard({
   product,
@@ -90,13 +91,15 @@ export default function ProductCard({
             alignItems: 'center',
             justifyContent: 'center',
             cursor: 'pointer',
-            boxShadow: '0 2px 6px rgba(0,0,0,0.12)',
-            color: isWishlisted ? '#d93025' : '#444'
+            boxShadow: '0 2px 6px rgba(0,0,0,0.12)'
           }}
         >
-          <span className="icon" style={{ fontSize: '18px', fontVariationSettings: isWishlisted ? "'FILL' 1" : "'FILL' 0" }}>
-            favorite
-          </span>
+          <Icon
+            name="heart"
+            size={18}
+            color={isWishlisted ? '#d93025' : '#444444'}
+            fill={isWishlisted}
+          />
         </button>
 
         {/* Multi-Photo Indicator Dots */}
@@ -212,11 +215,11 @@ export default function ProductCard({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: '4px',
+              gap: '6px',
               border: '1px solid #b7e4c7'
             }}
           >
-            <span className="icon" style={{ fontSize: '15px', color: '#25D366' }}>chat</span>
+            <Icon name="whatsapp" size={15} color="#25D366" />
             <span>WhatsApp</span>
           </a>
 
@@ -233,11 +236,11 @@ export default function ProductCard({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: '4px',
+              gap: '6px',
               cursor: 'pointer'
             }}
           >
-            <span className="icon" style={{ fontSize: '16px' }}>add</span>
+            <Icon name="add" size={15} color="var(--md-sys-color-on-primary-container)" />
             <span>Add Bag</span>
           </button>
         </div>

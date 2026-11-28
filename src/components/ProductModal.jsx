@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Icon from './Icon';
 
 export default function ProductModal({ product, onClose, onAddToCart }) {
   if (!product) return null;
@@ -61,7 +62,7 @@ export default function ProductModal({ product, onClose, onAddToCart }) {
             zIndex: 10
           }}
         >
-          <span className="icon">close</span>
+          <Icon name="close" size={18} color="var(--md-sys-color-on-surface)" />
         </button>
 
         {/* Left Column: Image Previews */}
@@ -153,7 +154,7 @@ export default function ProductModal({ product, onClose, onAddToCart }) {
             <div><strong>Wash Care:</strong> {product.care}</div>
           </div>
 
-          {/* Tailoring & Fall Add-ons (Crucial for Saree Clients) */}
+          {/* Tailoring & Fall Add-ons */}
           <div style={{ marginBottom: '22px' }}>
             <label style={{ fontSize: '13px', fontWeight: '600', display: 'block', marginBottom: '8px' }}>
               Custom Boutique Add-Ons:
@@ -217,7 +218,7 @@ export default function ProductModal({ product, onClose, onAddToCart }) {
                 gap: '8px'
               }}
             >
-              <span className="icon">shopping_bag</span>
+              <Icon name="bag" size={18} color="var(--md-sys-color-on-primary)" />
               <span>Add to Shopping Bag &bull; ₹{finalPrice.toLocaleString('en-IN')}</span>
             </button>
 
@@ -238,7 +239,7 @@ export default function ProductModal({ product, onClose, onAddToCart }) {
                 gap: '8px'
               }}
             >
-              <span className="icon">chat</span>
+              <Icon name="whatsapp" size={18} color="#ffffff" />
               <span>Order via WhatsApp Direct</span>
             </button>
           </div>
