@@ -14,42 +14,50 @@ export default function Header({
   const categories = ['All', 'Sarees', 'Lehenga Sarees', 'Suits & Dresses'];
 
   return (
-    <header style={{
-      position: 'sticky',
-      top: 0,
-      zIndex: 100,
-      backgroundColor: 'rgba(255, 248, 248, 0.94)',
-      backdropFilter: 'blur(16px)',
-      borderBottom: '1px solid var(--md-sys-color-outline-variant)'
-    }}>
+    <header
+      style={{
+        position: 'sticky',
+        top: 0,
+        zIndex: 100,
+        backgroundColor: 'rgba(255, 248, 248, 0.94)',
+        backdropFilter: 'blur(16px)',
+        borderBottom: '1px solid var(--md-sys-color-outline-variant)'
+      }}
+    >
       {/* Top Announcement Bar */}
-      <div style={{
-        backgroundColor: 'var(--md-sys-color-primary)',
-        color: 'var(--md-sys-color-on-primary)',
-        padding: '6px 16px',
-        fontSize: '12px',
-        fontWeight: '500',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: '8px',
-        letterSpacing: '0.4px',
-        textAlign: 'center'
-      }}>
+      <div
+        style={{
+          backgroundColor: 'var(--md-sys-color-primary)',
+          color: 'var(--md-sys-color-on-primary)',
+          padding: '6px 16px',
+          fontSize: '12px',
+          fontWeight: '500',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '8px',
+          letterSpacing: '0.4px',
+          textAlign: 'center'
+        }}
+      >
         <Icon name="truck" size={15} color="var(--md-sys-color-on-primary)" />
-        <span>Free Express Shipping Across India on Orders Above ₹3,000 | Worldwide Dispatch Available</span>
+        <span>
+          Free Express Shipping Across India on Orders Above ₹3,000 | Worldwide Dispatch Available
+        </span>
       </div>
 
       {/* Main Navigation Bar */}
-      <div style={{
-        maxWidth: '1280px',
-        margin: '0 auto',
-        padding: '12px 20px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: '16px'
-      }}>
+      <div
+        style={{
+          maxWidth: '1280px',
+          margin: '0 auto',
+          padding: '12px 20px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '16px'
+        }}
+      >
         {/* Brand Logo */}
         <div
           onClick={() => {
@@ -58,54 +66,62 @@ export default function Header({
           }}
           style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '10px' }}
         >
-          <div style={{
-            width: '36px',
-            height: '36px',
-            borderRadius: 'var(--md-shape-full)',
-            backgroundColor: 'var(--md-sys-color-primary)',
-            color: 'var(--md-sys-color-on-primary)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center'
-          }}>
+          <div
+            style={{
+              width: '36px',
+              height: '36px',
+              borderRadius: 'var(--md-shape-full)',
+              backgroundColor: 'var(--md-sys-color-primary)',
+              color: 'var(--md-sys-color-on-primary)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}
+          >
             <Icon name="lotus" size={18} color="#ffffff" />
           </div>
           <div>
-            <h1 style={{
-              fontFamily: 'var(--font-serif)',
-              fontSize: '26px',
-              fontWeight: '700',
-              letterSpacing: '1px',
-              color: 'var(--md-sys-color-primary)',
-              lineHeight: 1
-            }}>
+            <h1
+              style={{
+                fontFamily: 'var(--font-serif)',
+                fontSize: '26px',
+                fontWeight: '700',
+                letterSpacing: '1px',
+                color: 'var(--md-sys-color-primary)',
+                lineHeight: 1
+              }}
+            >
               AURA
             </h1>
-            <span style={{
-              fontSize: '10px',
-              textTransform: 'uppercase',
-              letterSpacing: '2.5px',
-              color: 'var(--md-sys-color-on-surface-variant)',
-              fontWeight: 600,
-              display: 'block',
-              marginTop: '2px'
-            }}>
+            <span
+              style={{
+                fontSize: '10px',
+                textTransform: 'uppercase',
+                letterSpacing: '2.5px',
+                color: 'var(--md-sys-color-on-surface-variant)',
+                fontWeight: 600,
+                display: 'block',
+                marginTop: '2px'
+              }}
+            >
               Boutique Couture
             </span>
           </div>
         </div>
 
         {/* Global Search Bar */}
-        <div style={{
-          flex: '1',
-          maxWidth: '380px',
-          display: 'flex',
-          alignItems: 'center',
-          backgroundColor: 'var(--md-sys-color-surface-container-high)',
-          borderRadius: 'var(--md-shape-full)',
-          padding: '6px 14px',
-          border: '1px solid var(--md-sys-color-outline-variant)'
-        }}>
+        <div
+          style={{
+            flex: '1',
+            maxWidth: '380px',
+            display: 'flex',
+            alignItems: 'center',
+            backgroundColor: 'var(--md-sys-color-surface-container-high)',
+            borderRadius: 'var(--md-shape-full)',
+            padding: '6px 14px',
+            border: '1px solid var(--md-sys-color-outline-variant)'
+          }}
+        >
           <Icon name="search" size={16} color="var(--md-sys-color-outline)" />
           <input
             type="text"
@@ -125,7 +141,13 @@ export default function Header({
           {searchQuery && (
             <button
               onClick={() => onSearchChange('')}
-              style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex' }}
+              style={{
+                background: 'none',
+                border: 'none',
+                cursor: 'pointer',
+                padding: 0,
+                display: 'flex'
+              }}
             >
               <Icon name="close" size={15} color="var(--md-sys-color-outline)" />
             </button>
@@ -133,7 +155,10 @@ export default function Header({
         </div>
 
         {/* Category Pills */}
-        <nav style={{ display: 'flex', gap: '6px', alignItems: 'center' }} className="nav-categories">
+        <nav
+          style={{ display: 'flex', gap: '6px', alignItems: 'center' }}
+          className="nav-categories"
+        >
           {categories.map((cat) => {
             const isActive = activeCategory === cat;
             return (
@@ -144,8 +169,12 @@ export default function Header({
                   padding: '7px 15px',
                   borderRadius: 'var(--md-shape-full)',
                   border: isActive ? 'none' : '1px solid var(--md-sys-color-outline-variant)',
-                  backgroundColor: isActive ? 'var(--md-sys-color-primary-container)' : 'transparent',
-                  color: isActive ? 'var(--md-sys-color-on-primary-container)' : 'var(--md-sys-color-on-surface)',
+                  backgroundColor: isActive
+                    ? 'var(--md-sys-color-primary-container)'
+                    : 'transparent',
+                  color: isActive
+                    ? 'var(--md-sys-color-on-primary-container)'
+                    : 'var(--md-sys-color-on-surface)',
                   fontSize: '13px',
                   fontWeight: isActive ? 600 : 500,
                   cursor: 'pointer',
@@ -155,7 +184,9 @@ export default function Header({
                   gap: '6px'
                 }}
               >
-                {isActive && <Icon name="check" size={14} color="var(--md-sys-color-on-primary-container)" />}
+                {isActive && (
+                  <Icon name="check" size={14} color="var(--md-sys-color-on-primary-container)" />
+                )}
                 {cat}
               </button>
             );
@@ -189,21 +220,23 @@ export default function Header({
               fill={wishlistCount > 0}
             />
             {wishlistCount > 0 && (
-              <span style={{
-                position: 'absolute',
-                top: '-2px',
-                right: '-2px',
-                backgroundColor: '#d93025',
-                color: '#ffffff',
-                borderRadius: 'var(--md-shape-full)',
-                fontSize: '10px',
-                fontWeight: '700',
-                width: '18px',
-                height: '18px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}>
+              <span
+                style={{
+                  position: 'absolute',
+                  top: '-2px',
+                  right: '-2px',
+                  backgroundColor: '#d93025',
+                  color: '#ffffff',
+                  borderRadius: 'var(--md-shape-full)',
+                  fontSize: '10px',
+                  fontWeight: '700',
+                  width: '18px',
+                  height: '18px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}
+              >
                 {wishlistCount}
               </span>
             )}
@@ -253,14 +286,16 @@ export default function Header({
           >
             <Icon name="bag" size={17} color="var(--md-sys-color-on-primary)" />
             <span>Bag</span>
-            <span style={{
-              backgroundColor: 'var(--md-sys-color-primary-container)',
-              color: 'var(--md-sys-color-on-primary-container)',
-              borderRadius: 'var(--md-shape-full)',
-              padding: '2px 8px',
-              fontSize: '11px',
-              fontWeight: '700'
-            }}>
+            <span
+              style={{
+                backgroundColor: 'var(--md-sys-color-primary-container)',
+                color: 'var(--md-sys-color-on-primary-container)',
+                borderRadius: 'var(--md-shape-full)',
+                padding: '2px 8px',
+                fontSize: '11px',
+                fontWeight: '700'
+              }}
+            >
               {cartCount}
             </span>
           </button>

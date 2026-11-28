@@ -62,32 +62,36 @@ export default function ProductModal({ product, onClose, onAddToCart }) {
   };
 
   return (
-    <div style={{
-      position: 'fixed',
-      top: 0,
-      left: 0,
-      width: '100vw',
-      height: '100vh',
-      backgroundColor: 'rgba(0, 0, 0, 0.65)',
-      backdropFilter: 'blur(8px)',
-      zIndex: 200,
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: '20px'
-    }}>
-      <div style={{
-        backgroundColor: 'var(--md-sys-color-surface)',
-        borderRadius: 'var(--md-shape-xl)',
-        maxWidth: '920px',
-        width: '100%',
-        maxHeight: '90vh',
-        overflowY: 'auto',
-        position: 'relative',
-        boxShadow: 'var(--md-elevation-4)',
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))'
-      }}>
+    <div
+      style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        width: '100vw',
+        height: '100vh',
+        backgroundColor: 'rgba(0, 0, 0, 0.65)',
+        backdropFilter: 'blur(8px)',
+        zIndex: 200,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '20px'
+      }}
+    >
+      <div
+        style={{
+          backgroundColor: 'var(--md-sys-color-surface)',
+          borderRadius: 'var(--md-shape-xl)',
+          maxWidth: '920px',
+          width: '100%',
+          maxHeight: '90vh',
+          overflowY: 'auto',
+          position: 'relative',
+          boxShadow: 'var(--md-elevation-4)',
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))'
+        }}
+      >
         {/* Close Button */}
         <button
           onClick={onClose}
@@ -111,7 +115,15 @@ export default function ProductModal({ product, onClose, onAddToCart }) {
         </button>
 
         {/* Left Column: Draggable Image Slider Previews */}
-        <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '14px', userSelect: 'none' }}>
+        <div
+          style={{
+            padding: '24px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '14px',
+            userSelect: 'none'
+          }}
+        >
           <div
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
@@ -129,13 +141,15 @@ export default function ProductModal({ product, onClose, onAddToCart }) {
             }}
           >
             {/* Sliding Track */}
-            <div style={{
-              width: `${totalImages * 100}%`,
-              height: '100%',
-              display: 'flex',
-              transform: `translateX(calc(-${(activeImageIndex * 100) / totalImages}% + ${dragOffset}px))`,
-              transition: isDragging ? 'none' : 'transform 0.35s cubic-bezier(0.25, 1, 0.5, 1)'
-            }}>
+            <div
+              style={{
+                width: `${totalImages * 100}%`,
+                height: '100%',
+                display: 'flex',
+                transform: `translateX(calc(-${(activeImageIndex * 100) / totalImages}% + ${dragOffset}px))`,
+                transition: isDragging ? 'none' : 'transform 0.35s cubic-bezier(0.25, 1, 0.5, 1)'
+              }}
+            >
               {product.images.map((img, i) => (
                 <div
                   key={i}
@@ -226,12 +240,19 @@ export default function ProductModal({ product, onClose, onAddToCart }) {
                   borderRadius: 'var(--md-shape-sm)',
                   overflow: 'hidden',
                   cursor: 'pointer',
-                  border: activeImageIndex === i ? '2px solid var(--md-sys-color-primary)' : '1px solid var(--md-sys-color-outline-variant)',
+                  border:
+                    activeImageIndex === i
+                      ? '2px solid var(--md-sys-color-primary)'
+                      : '1px solid var(--md-sys-color-outline-variant)',
                   opacity: activeImageIndex === i ? 1 : 0.7,
                   transition: 'all 0.2s'
                 }}
               >
-                <img src={img} alt="preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                <img
+                  src={img}
+                  alt="preview"
+                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                />
               </div>
             ))}
           </div>
@@ -239,69 +260,104 @@ export default function ProductModal({ product, onClose, onAddToCart }) {
 
         {/* Right Column: Customization & Ordering */}
         <div style={{ padding: '28px 24px', display: 'flex', flexDirection: 'column' }}>
-          <span style={{
-            fontSize: '12px',
-            fontWeight: '600',
-            textTransform: 'uppercase',
-            letterSpacing: '1px',
-            color: 'var(--md-sys-color-primary)'
-          }}>
+          <span
+            style={{
+              fontSize: '12px',
+              fontWeight: '600',
+              textTransform: 'uppercase',
+              letterSpacing: '1px',
+              color: 'var(--md-sys-color-primary)'
+            }}
+          >
             {product.category} &bull; {product.craft}
           </span>
 
-          <h2 style={{
-            fontFamily: 'var(--font-serif)',
-            fontSize: '24px',
-            fontWeight: '700',
-            margin: '8px 0',
-            color: 'var(--md-sys-color-on-surface)'
-          }}>
+          <h2
+            style={{
+              fontFamily: 'var(--font-serif)',
+              fontSize: '24px',
+              fontWeight: '700',
+              margin: '8px 0',
+              color: 'var(--md-sys-color-on-surface)'
+            }}
+          >
             {product.name}
           </h2>
 
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', marginBottom: '16px' }}>
-            <span style={{ fontSize: '24px', fontWeight: '700', color: 'var(--md-sys-color-primary)' }}>
+          <div
+            style={{ display: 'flex', alignItems: 'baseline', gap: '10px', marginBottom: '16px' }}
+          >
+            <span
+              style={{ fontSize: '24px', fontWeight: '700', color: 'var(--md-sys-color-primary)' }}
+            >
               ₹{finalPrice.toLocaleString('en-IN')}
             </span>
-            <span style={{ fontSize: '15px', textDecoration: 'line-through', color: 'var(--md-sys-color-outline)' }}>
+            <span
+              style={{
+                fontSize: '15px',
+                textDecoration: 'line-through',
+                color: 'var(--md-sys-color-outline)'
+              }}
+            >
               ₹{product.originalPrice.toLocaleString('en-IN')}
             </span>
           </div>
 
-          <p style={{ fontSize: '13px', lineHeight: 1.6, color: 'var(--md-sys-color-on-surface-variant)', marginBottom: '16px' }}>
+          <p
+            style={{
+              fontSize: '13px',
+              lineHeight: 1.6,
+              color: 'var(--md-sys-color-on-surface-variant)',
+              marginBottom: '16px'
+            }}
+          >
             {product.description}
           </p>
 
           {/* Boutique Specs List */}
-          <div style={{
-            backgroundColor: 'var(--md-sys-color-surface-container-low)',
-            padding: '14px 16px',
-            borderRadius: 'var(--md-shape-md)',
-            fontSize: '12px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '8px',
-            marginBottom: '20px'
-          }}>
-            <div><strong>Fabric:</strong> {product.fabric}</div>
-            <div><strong>Blouse Detail:</strong> {product.blouseInfo}</div>
-            <div><strong>Drape Dimensions:</strong> {product.drapeLength}</div>
-            <div><strong>Wash Care:</strong> {product.care}</div>
+          <div
+            style={{
+              backgroundColor: 'var(--md-sys-color-surface-container-low)',
+              padding: '14px 16px',
+              borderRadius: 'var(--md-shape-md)',
+              fontSize: '12px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '8px',
+              marginBottom: '20px'
+            }}
+          >
+            <div>
+              <strong>Fabric:</strong> {product.fabric}
+            </div>
+            <div>
+              <strong>Blouse Detail:</strong> {product.blouseInfo}
+            </div>
+            <div>
+              <strong>Drape Dimensions:</strong> {product.drapeLength}
+            </div>
+            <div>
+              <strong>Wash Care:</strong> {product.care}
+            </div>
           </div>
 
           {/* Tailoring & Fall Add-ons */}
           <div style={{ marginBottom: '22px' }}>
-            <label style={{ fontSize: '13px', fontWeight: '600', display: 'block', marginBottom: '8px' }}>
+            <label
+              style={{ fontSize: '13px', fontWeight: '600', display: 'block', marginBottom: '8px' }}
+            >
               Custom Boutique Add-Ons:
             </label>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <label style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                fontSize: '13px',
-                cursor: 'pointer'
-              }}>
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  fontSize: '13px',
+                  cursor: 'pointer'
+                }}
+              >
                 <input
                   type="checkbox"
                   checked={fallPico}
@@ -310,13 +366,15 @@ export default function ProductModal({ product, onClose, onAddToCart }) {
                 <span>Include Saree Fall, Edging & Pico (+₹199)</span>
               </label>
 
-              <label style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                fontSize: '13px',
-                cursor: 'pointer'
-              }}>
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  fontSize: '13px',
+                  cursor: 'pointer'
+                }}
+              >
                 <input
                   type="checkbox"
                   checked={stitchedBlouse}

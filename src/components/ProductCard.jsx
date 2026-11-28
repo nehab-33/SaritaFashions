@@ -109,16 +109,18 @@ export default function ProductCard({
         }}
       >
         {/* Horizontal sliding track with real-time drag feedback */}
-        <div style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          width: `${totalImages * 100}%`,
-          height: '100%',
-          display: 'flex',
-          transform: `translateX(calc(-${(activeImageIndex * 100) / totalImages}% + ${dragOffset}px))`,
-          transition: isDragging ? 'none' : 'transform 0.35s cubic-bezier(0.25, 1, 0.5, 1)'
-        }}>
+        <div
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            width: `${totalImages * 100}%`,
+            height: '100%',
+            display: 'flex',
+            transform: `translateX(calc(-${(activeImageIndex * 100) / totalImages}% + ${dragOffset}px))`,
+            transition: isDragging ? 'none' : 'transform 0.35s cubic-bezier(0.25, 1, 0.5, 1)'
+          }}
+        >
           {product.images.map((imgUrl, idx) => (
             <div
               key={idx}
@@ -146,22 +148,24 @@ export default function ProductCard({
 
         {/* Badge Pill */}
         {product.badge && (
-          <div style={{
-            position: 'absolute',
-            top: '12px',
-            left: '12px',
-            backgroundColor: 'rgba(255, 255, 255, 0.92)',
-            backdropFilter: 'blur(8px)',
-            color: 'var(--md-sys-color-primary)',
-            fontSize: '11px',
-            fontWeight: '700',
-            padding: '4px 10px',
-            borderRadius: 'var(--md-shape-full)',
-            letterSpacing: '0.4px',
-            boxShadow: '0 2px 4px rgba(0,0,0,0.08)',
-            zIndex: 3,
-            pointerEvents: 'none'
-          }}>
+          <div
+            style={{
+              position: 'absolute',
+              top: '12px',
+              left: '12px',
+              backgroundColor: 'rgba(255, 255, 255, 0.92)',
+              backdropFilter: 'blur(8px)',
+              color: 'var(--md-sys-color-primary)',
+              fontSize: '11px',
+              fontWeight: '700',
+              padding: '4px 10px',
+              borderRadius: 'var(--md-shape-full)',
+              letterSpacing: '0.4px',
+              boxShadow: '0 2px 4px rgba(0,0,0,0.08)',
+              zIndex: 3,
+              pointerEvents: 'none'
+            }}
+          >
             {product.badge}
           </div>
         )}
@@ -258,19 +262,21 @@ export default function ProductCard({
 
         {/* Sliding Indicator Dots */}
         {totalImages > 1 && (
-          <div style={{
-            position: 'absolute',
-            bottom: '10px',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            display: 'flex',
-            gap: '5px',
-            backgroundColor: 'rgba(0,0,0,0.3)',
-            backdropFilter: 'blur(4px)',
-            padding: '3px 8px',
-            borderRadius: 'var(--md-shape-full)',
-            zIndex: 3
-          }}>
+          <div
+            style={{
+              position: 'absolute',
+              bottom: '10px',
+              left: '50%',
+              transform: 'translateX(-50%)',
+              display: 'flex',
+              gap: '5px',
+              backgroundColor: 'rgba(0,0,0,0.3)',
+              backdropFilter: 'blur(4px)',
+              padding: '3px 8px',
+              borderRadius: 'var(--md-shape-full)',
+              zIndex: 3
+            }}
+          >
             {product.images.map((_, idx) => (
               <span
                 key={idx}
@@ -294,21 +300,25 @@ export default function ProductCard({
 
       {/* Card Info Content */}
       <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', flexGrow: 1 }}>
-        <div style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          fontSize: '12px',
-          color: 'var(--md-sys-color-on-surface-variant)',
-          marginBottom: '6px'
-        }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            fontSize: '12px',
+            color: 'var(--md-sys-color-on-surface-variant)',
+            marginBottom: '6px'
+          }}
+        >
           <span style={{ fontWeight: 600 }}>{product.category}</span>
-          <span style={{
-            backgroundColor: 'var(--md-sys-color-surface-container)',
-            padding: '2px 8px',
-            borderRadius: 'var(--md-shape-sm)',
-            fontSize: '11px'
-          }}>
+          <span
+            style={{
+              backgroundColor: 'var(--md-sys-color-surface-container)',
+              padding: '2px 8px',
+              borderRadius: 'var(--md-shape-sm)',
+              fontSize: '11px'
+            }}
+          >
             {product.fabric}
           </span>
         </div>
@@ -328,24 +338,42 @@ export default function ProductCard({
           {product.name}
         </h3>
 
-        <p style={{
-          fontSize: '12px',
-          color: 'var(--md-sys-color-outline)',
-          marginBottom: '12px',
-          display: '-webkit-box',
-          WebkitLineClamp: 2,
-          WebkitBoxOrient: 'vertical',
-          overflow: 'hidden'
-        }}>
+        <p
+          style={{
+            fontSize: '12px',
+            color: 'var(--md-sys-color-outline)',
+            marginBottom: '12px',
+            display: '-webkit-box',
+            WebkitLineClamp: 2,
+            WebkitBoxOrient: 'vertical',
+            overflow: 'hidden'
+          }}
+        >
           {product.tagline}
         </p>
 
         {/* Price & Discount */}
-        <div style={{ marginTop: 'auto', display: 'flex', alignItems: 'baseline', gap: '8px', marginBottom: '14px' }}>
-          <span style={{ fontSize: '18px', fontWeight: '700', color: 'var(--md-sys-color-primary)' }}>
+        <div
+          style={{
+            marginTop: 'auto',
+            display: 'flex',
+            alignItems: 'baseline',
+            gap: '8px',
+            marginBottom: '14px'
+          }}
+        >
+          <span
+            style={{ fontSize: '18px', fontWeight: '700', color: 'var(--md-sys-color-primary)' }}
+          >
             ₹{product.price.toLocaleString('en-IN')}
           </span>
-          <span style={{ fontSize: '13px', textDecoration: 'line-through', color: 'var(--md-sys-color-outline)' }}>
+          <span
+            style={{
+              fontSize: '13px',
+              textDecoration: 'line-through',
+              color: 'var(--md-sys-color-outline)'
+            }}
+          >
             ₹{product.originalPrice.toLocaleString('en-IN')}
           </span>
           <span style={{ fontSize: '11px', fontWeight: '700', color: '#188038' }}>

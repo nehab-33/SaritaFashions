@@ -59,7 +59,13 @@ export default function App() {
     }
   }, [wishlist]);
 
-  const crafts = ['All', 'Handloom Kadhwa Zari', 'Kalamkari Hand Painted', 'Zardozi Embroidery', 'Lucknowi Hand Chikankari'];
+  const crafts = [
+    'All',
+    'Handloom Kadhwa Zari',
+    'Kalamkari Hand Painted',
+    'Zardozi Embroidery',
+    'Lucknowi Hand Chikankari'
+  ];
 
   // Toast notification helper
   const showToast = (msg) => {
@@ -69,11 +75,11 @@ export default function App() {
 
   // Toggle Wishlist
   const handleToggleWishlist = (product) => {
-    if (wishlist.some(item => item.id === product.id)) {
-      setWishlist(prev => prev.filter(item => item.id !== product.id));
+    if (wishlist.some((item) => item.id === product.id)) {
+      setWishlist((prev) => prev.filter((item) => item.id !== product.id));
       showToast(`Removed from wishlist: ${product.name}`);
     } else {
-      setWishlist(prev => [...prev, product]);
+      setWishlist((prev) => [...prev, product]);
       showToast(`Added to wishlist: ${product.name}`);
     }
   };
@@ -83,7 +89,8 @@ export default function App() {
     const matchesCategory = selectedCategory === 'All' || item.category === selectedCategory;
     const matchesCraft = selectedCraft === 'All' || item.craft === selectedCraft;
     const query = searchQuery.toLowerCase().trim();
-    const matchesSearch = !query ||
+    const matchesSearch =
+      !query ||
       item.name.toLowerCase().includes(query) ||
       item.fabric.toLowerCase().includes(query) ||
       item.color.toLowerCase().includes(query) ||
@@ -92,13 +99,13 @@ export default function App() {
   });
 
   const handleAddToCart = (product) => {
-    setCartItems(prev => [...prev, product]);
+    setCartItems((prev) => [...prev, product]);
     showToast(`Added to bag: ${product.name}`);
     setIsCartOpen(true);
   };
 
   const handleRemoveItem = (index) => {
-    setCartItems(prev => prev.filter((_, i) => i !== index));
+    setCartItems((prev) => prev.filter((_, i) => i !== index));
     showToast('Item removed from shopping bag');
   };
 
@@ -106,23 +113,25 @@ export default function App() {
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       {/* Toast Notification */}
       {toastMessage && (
-        <div style={{
-          position: 'fixed',
-          bottom: '24px',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          backgroundColor: '#320c16',
-          color: '#ffd9de',
-          padding: '10px 20px',
-          borderRadius: 'var(--md-shape-full)',
-          fontSize: '13px',
-          fontWeight: '600',
-          boxShadow: 'var(--md-elevation-3)',
-          zIndex: 400,
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px'
-        }}>
+        <div
+          style={{
+            position: 'fixed',
+            bottom: '24px',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            backgroundColor: '#320c16',
+            color: '#ffd9de',
+            padding: '10px 20px',
+            borderRadius: 'var(--md-shape-full)',
+            fontSize: '13px',
+            fontWeight: '600',
+            boxShadow: 'var(--md-elevation-3)',
+            zIndex: 400,
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px'
+          }}
+        >
           <Icon name="check_circle" size={18} color="#ffd9de" />
           <span>{toastMessage}</span>
         </div>
@@ -141,20 +150,38 @@ export default function App() {
       />
 
       {/* Catalog & Filter Section */}
-      <main id="catalog-grid" style={{ maxWidth: '1280px', margin: '0 auto', padding: '24px 20px', flexGrow: 1, width: '100%' }}>
+      <main
+        id="catalog-grid"
+        style={{
+          maxWidth: '1280px',
+          margin: '0 auto',
+          padding: '24px 20px',
+          flexGrow: 1,
+          width: '100%'
+        }}
+      >
         {/* Craft / Weave Filter Chips */}
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px',
-          marginBottom: '20px',
-          overflowX: 'auto',
-          paddingBottom: '4px'
-        }}>
-          <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--md-sys-color-outline)', whiteSpace: 'nowrap' }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            marginBottom: '20px',
+            overflowX: 'auto',
+            paddingBottom: '4px'
+          }}
+        >
+          <span
+            style={{
+              fontSize: '12px',
+              fontWeight: '700',
+              color: 'var(--md-sys-color-outline)',
+              whiteSpace: 'nowrap'
+            }}
+          >
             Filter by Craft:
           </span>
-          {crafts.map(c => {
+          {crafts.map((c) => {
             const isCraftActive = selectedCraft === c;
             return (
               <button
@@ -164,8 +191,12 @@ export default function App() {
                   padding: '5px 14px',
                   borderRadius: 'var(--md-shape-full)',
                   border: isCraftActive ? 'none' : '1px solid var(--md-sys-color-outline-variant)',
-                  backgroundColor: isCraftActive ? 'var(--md-sys-color-secondary-container)' : 'transparent',
-                  color: isCraftActive ? 'var(--md-sys-color-on-secondary-container)' : 'var(--md-sys-color-on-surface-variant)',
+                  backgroundColor: isCraftActive
+                    ? 'var(--md-sys-color-secondary-container)'
+                    : 'transparent',
+                  color: isCraftActive
+                    ? 'var(--md-sys-color-on-secondary-container)'
+                    : 'var(--md-sys-color-on-surface-variant)',
                   fontSize: '12px',
                   fontWeight: isCraftActive ? '600' : '400',
                   cursor: 'pointer',
@@ -179,12 +210,14 @@ export default function App() {
         </div>
 
         {/* Section Header */}
-        <div style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: '20px'
-        }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: '20px'
+          }}
+        >
           <div>
             <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '24px', fontWeight: '700' }}>
               {selectedCategory === 'All' ? 'Curated Festive & Bridal Edit' : selectedCategory}
@@ -197,13 +230,20 @@ export default function App() {
 
         {/* Product Cards Grid */}
         {filteredProducts.length === 0 ? (
-          <div style={{
-            textAlign: 'center',
-            padding: '60px 20px',
-            backgroundColor: 'var(--md-sys-color-surface-container-low)',
-            borderRadius: 'var(--md-shape-lg)'
-          }}>
-            <Icon name="manage_search" size={48} color="var(--md-sys-color-outline)" style={{ marginBottom: '8px' }} />
+          <div
+            style={{
+              textAlign: 'center',
+              padding: '60px 20px',
+              backgroundColor: 'var(--md-sys-color-surface-container-low)',
+              borderRadius: 'var(--md-shape-lg)'
+            }}
+          >
+            <Icon
+              name="manage_search"
+              size={48}
+              color="var(--md-sys-color-outline)"
+              style={{ marginBottom: '8px' }}
+            />
             <h3 style={{ fontSize: '18px', marginTop: '12px' }}>No outfits found</h3>
             <p style={{ fontSize: '13px', color: 'var(--md-sys-color-outline)', marginTop: '4px' }}>
               Try searching for "silk", "organza", or reset your category and craft filters.
@@ -229,18 +269,20 @@ export default function App() {
             </button>
           </div>
         ) : (
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-            gap: '24px'
-          }}>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+              gap: '24px'
+            }}
+          >
             {filteredProducts.map((product) => (
               <ProductCard
                 key={product.id}
                 product={product}
                 onQuickView={setActiveProduct}
                 onAddToCart={handleAddToCart}
-                isWishlisted={wishlist.some(w => w.id === product.id)}
+                isWishlisted={wishlist.some((w) => w.id === product.id)}
                 onToggleWishlist={handleToggleWishlist}
               />
             ))}
@@ -249,57 +291,95 @@ export default function App() {
       </main>
 
       {/* Footer */}
-      <footer style={{
-        backgroundColor: 'var(--md-sys-color-surface-container-highest)',
-        borderTop: '1px solid var(--md-sys-color-outline-variant)',
-        padding: '40px 20px 24px 20px',
-        marginTop: '60px'
-      }}>
-        <div style={{
-          maxWidth: '1280px',
-          margin: '0 auto',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-          gap: '32px'
-        }}>
+      <footer
+        style={{
+          backgroundColor: 'var(--md-sys-color-surface-container-highest)',
+          borderTop: '1px solid var(--md-sys-color-outline-variant)',
+          padding: '40px 20px 24px 20px',
+          marginTop: '60px'
+        }}
+      >
+        <div
+          style={{
+            maxWidth: '1280px',
+            margin: '0 auto',
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+            gap: '32px'
+          }}
+        >
           <div>
-            <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '20px', color: 'var(--md-sys-color-primary)', marginBottom: '8px' }}>
+            <h3
+              style={{
+                fontFamily: 'var(--font-serif)',
+                fontSize: '20px',
+                color: 'var(--md-sys-color-primary)',
+                marginBottom: '8px'
+              }}
+            >
               AURA BOUTIQUE
             </h3>
-            <p style={{ fontSize: '13px', color: 'var(--md-sys-color-on-surface-variant)', lineHeight: 1.6 }}>
-              Celebrating Indian heritage with timeless draping, artisanal weaves, and modern silhouette tailoring.
+            <p
+              style={{
+                fontSize: '13px',
+                color: 'var(--md-sys-color-on-surface-variant)',
+                lineHeight: 1.6
+              }}
+            >
+              Celebrating Indian heritage with timeless draping, artisanal weaves, and modern
+              silhouette tailoring.
             </p>
           </div>
 
           <div>
-            <h4 style={{ fontSize: '14px', fontWeight: '700', marginBottom: '10px' }}>Custom Stitching</h4>
-            <p style={{ fontSize: '13px', color: 'var(--md-sys-color-on-surface-variant)', lineHeight: 1.6 }}>
-              Every saree order can be paired with bespoke blouse tailoring, tassels, fall & pico edge stitching.
+            <h4 style={{ fontSize: '14px', fontWeight: '700', marginBottom: '10px' }}>
+              Custom Stitching
+            </h4>
+            <p
+              style={{
+                fontSize: '13px',
+                color: 'var(--md-sys-color-on-surface-variant)',
+                lineHeight: 1.6
+              }}
+            >
+              Every saree order can be paired with bespoke blouse tailoring, tassels, fall & pico
+              edge stitching.
             </p>
           </div>
 
           <div>
-            <h4 style={{ fontSize: '14px', fontWeight: '700', marginBottom: '10px' }}>Personal Stylist Support</h4>
-            <p style={{ fontSize: '13px', color: 'var(--md-sys-color-on-surface-variant)', lineHeight: 1.6 }}>
-              Need assistance with color matching, blouse sizing, or custom bridal orders? Chat directly with our stylists on WhatsApp.
+            <h4 style={{ fontSize: '14px', fontWeight: '700', marginBottom: '10px' }}>
+              Personal Stylist Support
+            </h4>
+            <p
+              style={{
+                fontSize: '13px',
+                color: 'var(--md-sys-color-on-surface-variant)',
+                lineHeight: 1.6
+              }}
+            >
+              Need assistance with color matching, blouse sizing, or custom bridal orders? Chat
+              directly with our stylists on WhatsApp.
             </p>
           </div>
         </div>
 
-        <div style={{
-          maxWidth: '1280px',
-          margin: '32px auto 0 auto',
-          paddingTop: '20px',
-          borderTop: '1px solid var(--md-sys-color-outline-variant)',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '6px',
-          textAlign: 'center',
-          fontSize: '12px',
-          color: 'var(--md-sys-color-outline)'
-        }}>
+        <div
+          style={{
+            maxWidth: '1280px',
+            margin: '32px auto 0 auto',
+            paddingTop: '20px',
+            borderTop: '1px solid var(--md-sys-color-outline-variant)',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '6px',
+            textAlign: 'center',
+            fontSize: '12px',
+            color: 'var(--md-sys-color-outline)'
+          }}
+        >
           <div>&copy; {new Date().getFullYear()} AURA Boutique Couture. All Rights Reserved.</div>
           <div>
             Designed and Developed by{' '}
@@ -342,7 +422,7 @@ export default function App() {
         onClose={() => setIsWishlistOpen(false)}
         wishlist={wishlist}
         onAddToCart={handleAddToCart}
-        onRemoveFromWishlist={(id) => setWishlist(prev => prev.filter(i => i.id !== id))}
+        onRemoveFromWishlist={(id) => setWishlist((prev) => prev.filter((i) => i.id !== id))}
       />
     </div>
   );

@@ -34,41 +34,49 @@ export default function CartDrawer({ isOpen, onClose, cartItems, onRemoveItem, o
       onClearCart();
       setOrderPlaced(false);
       onClose();
-      alert('Demo Order Placed Successfully! Your client will receive instant SMS & WhatsApp notification.');
+      alert(
+        'Demo Order Placed Successfully! Your client will receive instant SMS & WhatsApp notification.'
+      );
     }, 2200);
   };
 
   return (
-    <div style={{
-      position: 'fixed',
-      top: 0,
-      left: 0,
-      width: '100vw',
-      height: '100vh',
-      backgroundColor: 'rgba(0, 0, 0, 0.5)',
-      backdropFilter: 'blur(4px)',
-      zIndex: 250,
-      display: 'flex',
-      justifyContent: 'flex-end'
-    }}>
-      <div style={{
-        width: '100%',
-        maxWidth: '440px',
-        height: '100%',
-        backgroundColor: 'var(--md-sys-color-surface)',
+    <div
+      style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        width: '100vw',
+        height: '100vh',
+        backgroundColor: 'rgba(0, 0, 0, 0.5)',
+        backdropFilter: 'blur(4px)',
+        zIndex: 250,
         display: 'flex',
-        flexDirection: 'column',
-        boxShadow: 'var(--md-elevation-4)',
-        animation: 'slideIn 0.3s ease'
-      }}>
-        {/* Drawer Header */}
-        <div style={{
-          padding: '20px',
-          borderBottom: '1px solid var(--md-sys-color-outline-variant)',
+        justifyContent: 'flex-end'
+      }}
+    >
+      <div
+        style={{
+          width: '100%',
+          maxWidth: '440px',
+          height: '100%',
+          backgroundColor: 'var(--md-sys-color-surface)',
           display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between'
-        }}>
+          flexDirection: 'column',
+          boxShadow: 'var(--md-elevation-4)',
+          animation: 'slideIn 0.3s ease'
+        }}
+      >
+        {/* Drawer Header */}
+        <div
+          style={{
+            padding: '20px',
+            borderBottom: '1px solid var(--md-sys-color-outline-variant)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between'
+          }}
+        >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Icon name="bag" size={20} color="var(--md-sys-color-primary)" />
             <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '18px', fontWeight: '700' }}>
@@ -89,12 +97,34 @@ export default function CartDrawer({ isOpen, onClose, cartItems, onRemoveItem, o
         </div>
 
         {/* Drawer Items List */}
-        <div style={{ flexGrow: 1, overflowY: 'auto', padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <div
+          style={{
+            flexGrow: 1,
+            overflowY: 'auto',
+            padding: '20px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '14px'
+          }}
+        >
           {cartItems.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--md-sys-color-outline)' }}>
-              <Icon name="bag" size={48} color="var(--md-sys-color-outline)" style={{ marginBottom: '8px' }} />
+            <div
+              style={{
+                textAlign: 'center',
+                padding: '60px 0',
+                color: 'var(--md-sys-color-outline)'
+              }}
+            >
+              <Icon
+                name="bag"
+                size={48}
+                color="var(--md-sys-color-outline)"
+                style={{ marginBottom: '8px' }}
+              />
               <p>Your bag is currently empty.</p>
-              <p style={{ fontSize: '12px', marginTop: '6px' }}>Pick a handwoven saree or dress to get started.</p>
+              <p style={{ fontSize: '12px', marginTop: '6px' }}>
+                Pick a handwoven saree or dress to get started.
+              </p>
             </div>
           ) : (
             cartItems.map((item, index) => (
@@ -120,16 +150,32 @@ export default function CartDrawer({ isOpen, onClose, cartItems, onRemoveItem, o
                 />
                 <div style={{ flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <h4 style={{ fontSize: '13px', fontWeight: '600', maxWidth: '180px' }}>{item.name}</h4>
+                    <h4 style={{ fontSize: '13px', fontWeight: '600', maxWidth: '180px' }}>
+                      {item.name}
+                    </h4>
                     <button
                       onClick={() => onRemoveItem(index)}
-                      style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--md-sys-color-outline)' }}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        cursor: 'pointer',
+                        color: 'var(--md-sys-color-outline)'
+                      }}
                     >
                       <Icon name="delete" size={16} color="var(--md-sys-color-outline)" />
                     </button>
                   </div>
-                  <span style={{ fontSize: '11px', color: 'var(--md-sys-color-outline)' }}>{item.fabric}</span>
-                  <div style={{ marginTop: 'auto', fontWeight: '700', fontSize: '14px', color: 'var(--md-sys-color-primary)' }}>
+                  <span style={{ fontSize: '11px', color: 'var(--md-sys-color-outline)' }}>
+                    {item.fabric}
+                  </span>
+                  <div
+                    style={{
+                      marginTop: 'auto',
+                      fontWeight: '700',
+                      fontSize: '14px',
+                      color: 'var(--md-sys-color-primary)'
+                    }}
+                  >
                     ₹{item.price.toLocaleString('en-IN')}
                   </div>
                 </div>
@@ -140,13 +186,22 @@ export default function CartDrawer({ isOpen, onClose, cartItems, onRemoveItem, o
 
         {/* Checkout & WhatsApp Section */}
         {cartItems.length > 0 && (
-          <div style={{
-            padding: '20px',
-            borderTop: '1px solid var(--md-sys-color-outline-variant)',
-            backgroundColor: 'var(--md-sys-color-surface-container-lowest)'
-          }}>
+          <div
+            style={{
+              padding: '20px',
+              borderTop: '1px solid var(--md-sys-color-outline-variant)',
+              backgroundColor: 'var(--md-sys-color-surface-container-lowest)'
+            }}
+          >
             {/* Quick Customer Details Input */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '12px' }}>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                gap: '8px',
+                marginBottom: '12px'
+              }}
+            >
               <input
                 type="text"
                 placeholder="Full Name *"
@@ -174,24 +229,40 @@ export default function CartDrawer({ isOpen, onClose, cartItems, onRemoveItem, o
             </div>
 
             {/* Bill Summary */}
-            <div style={{ fontSize: '12px', display: 'flex', flexDirection: 'column', gap: '6px', marginBottom: '14px' }}>
+            <div
+              style={{
+                fontSize: '12px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '6px',
+                marginBottom: '14px'
+              }}
+            >
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span>Subtotal</span>
                 <span>₹{subtotal.toLocaleString('en-IN')}</span>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', color: shipping === 0 ? '#188038' : 'inherit' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  color: shipping === 0 ? '#188038' : 'inherit'
+                }}
+              >
                 <span>Shipping</span>
                 <span>{shipping === 0 ? 'FREE' : `₹${shipping}`}</span>
               </div>
-              <div style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                fontWeight: '700',
-                fontSize: '15px',
-                borderTop: '1px dashed var(--md-sys-color-outline-variant)',
-                paddingTop: '8px',
-                marginTop: '4px'
-              }}>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  fontWeight: '700',
+                  fontSize: '15px',
+                  borderTop: '1px dashed var(--md-sys-color-outline-variant)',
+                  paddingTop: '8px',
+                  marginTop: '4px'
+                }}
+              >
                 <span>Total Amount</span>
                 <span>₹{total.toLocaleString('en-IN')}</span>
               </div>
@@ -218,7 +289,9 @@ export default function CartDrawer({ isOpen, onClose, cartItems, onRemoveItem, o
                 }}
               >
                 <Icon name="lock" size={16} color="var(--md-sys-color-on-primary)" />
-                <span>{orderPlaced ? 'Processing Payment...' : 'Instant Pay (UPI / Cards / NetBanking)'}</span>
+                <span>
+                  {orderPlaced ? 'Processing Payment...' : 'Instant Pay (UPI / Cards / NetBanking)'}
+                </span>
               </button>
 
               <button

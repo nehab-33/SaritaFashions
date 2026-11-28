@@ -19,7 +19,8 @@ export const PRODUCTS = [
       'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=900&q=80'
     ],
     videoDrapeUrl: 'Available on request',
-    description: 'A masterpiece created for the modern bride and festive evenings. Crafted in lustrous tissue silk featuring an antique silver and rose-gold zari weave with a graceful scalloped pallu.',
+    description:
+      'A masterpiece created for the modern bride and festive evenings. Crafted in lustrous tissue silk featuring an antique silver and rose-gold zari weave with a graceful scalloped pallu.',
     blouseInfo: 'Includes 1m unstitched contrast brocade blouse piece',
     drapeLength: '5.5 meters saree + 0.8 meter blouse piece',
     care: 'Dry clean only. Store wrapped in pure muslin cloth.',
@@ -42,7 +43,8 @@ export const PRODUCTS = [
       'https://images.unsplash.com/photo-1609357605129-26f69add5d6e?auto=format&fit=crop&w=900&q=80',
       'https://images.unsplash.com/photo-1610030469668-93510cb2866c?auto=format&fit=crop&w=900&q=80'
     ],
-    description: 'Ethereal and feather-light. Floats effortlessly for day weddings, sangeet brunches, and temple rituals. Completed with fine pearl tassels at the pallu edge.',
+    description:
+      'Ethereal and feather-light. Floats effortlessly for day weddings, sangeet brunches, and temple rituals. Completed with fine pearl tassels at the pallu edge.',
     blouseInfo: 'Includes raw silk blouse piece with hand embroidery',
     drapeLength: '5.5 meters + 0.85m blouse piece',
     care: 'Steam iron only. Keep away from direct perfumes.',
@@ -65,7 +67,8 @@ export const PRODUCTS = [
       'https://images.unsplash.com/photo-1566737236500-c8ac43014a67?auto=format&fit=crop&w=900&q=80',
       'https://images.unsplash.com/photo-1518049362301-49b068832a82?auto=format&fit=crop&w=900&q=80'
     ],
-    description: 'Make a royal entrance. Deep wine crushed micro-velvet pallu matched with hand-pleated net flares adorned with antique dabka and zardozi borders.',
+    description:
+      'Make a royal entrance. Deep wine crushed micro-velvet pallu matched with hand-pleated net flares adorned with antique dabka and zardozi borders.',
     blouseInfo: 'Padded designer sweetheart blouse (Stitching options available)',
     drapeLength: 'Pre-draped ready-to-wear structure with adjustable hooks',
     care: 'Dry clean only. Specialty bridal care.',
@@ -88,7 +91,8 @@ export const PRODUCTS = [
       'https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=900&q=80',
       'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=900&q=80'
     ],
-    description: 'Woven with high-density gold zari threads celebrating time-honored peacock and temple spire motifs across an emerald green canvas.',
+    description:
+      'Woven with high-density gold zari threads celebrating time-honored peacock and temple spire motifs across an emerald green canvas.',
     blouseInfo: 'Contrast ruby red brocade blouse piece included',
     drapeLength: '6.2 meters including running blouse',
     care: 'Dry clean only.',
@@ -111,7 +115,8 @@ export const PRODUCTS = [
       'https://images.unsplash.com/photo-1609357605129-26f69add5d6e?auto=format&fit=crop&w=900&q=80',
       'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=900&q=80'
     ],
-    description: 'Intricately hand-embroidered by artisan clusters using 32 stitches. Includes a matching inner lining, pants, and a scalloped mukaish-sprinkled dupatta.',
+    description:
+      'Intricately hand-embroidered by artisan clusters using 32 stitches. Includes a matching inner lining, pants, and a scalloped mukaish-sprinkled dupatta.',
     blouseInfo: 'Semi-stitched (fits up to bust size 44)',
     drapeLength: 'Dupatta 2.5 meters length',
     care: 'Gentle hand wash or dry clean.',
@@ -134,7 +139,8 @@ export const PRODUCTS = [
       'https://images.unsplash.com/photo-1518049362301-49b068832a82?auto=format&fit=crop&w=900&q=80',
       'https://images.unsplash.com/photo-1566737236500-c8ac43014a67?auto=format&fit=crop&w=900&q=80'
     ],
-    description: 'Designed for receptions and cocktail soirees. Slips on in 30 seconds with pre-crafted pleats and a matching embellished Swarovski stone belt.',
+    description:
+      'Designed for receptions and cocktail soirees. Slips on in 30 seconds with pre-crafted pleats and a matching embellished Swarovski stone belt.',
     blouseInfo: 'Ready halter-neck blouse with hook enclosure',
     drapeLength: 'One-minute pre-stitched fit',
     care: 'Dry clean only.',
