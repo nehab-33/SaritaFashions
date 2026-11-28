@@ -1,4 +1,4 @@
-// High quality ethnic curation with Instagram inspired multi-photo views, real draping shots, and detail shots
+// Curated luxury ethnic collection with multi-angle draping and detail views
 export const PRODUCTS = [
   {
     id: 'saree-01',
@@ -10,7 +10,7 @@ export const PRODUCTS = [
     fabric: 'Pure Tissue Silk',
     craft: 'Handloom Kadhwa Zari',
     color: 'Rose Gold',
-    badge: 'Instagram Viral',
+    badge: 'Trending Now',
     rating: 4.9,
     reviewsCount: 38,
     images: [

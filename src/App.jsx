@@ -279,9 +279,9 @@ export default function App() {
           </div>
 
           <div>
-            <h4 style={{ fontSize: '14px', fontWeight: '700', marginBottom: '10px' }}>Direct WhatsApp Ordering</h4>
+            <h4 style={{ fontSize: '14px', fontWeight: '700', marginBottom: '10px' }}>Personal Stylist Support</h4>
             <p style={{ fontSize: '13px', color: 'var(--md-sys-color-on-surface-variant)', lineHeight: 1.6 }}>
-              Love an outfit featured on our Instagram feed? Send the screenshot directly over WhatsApp to check availability.
+              Need assistance with color matching, blouse sizing, or custom bridal orders? Chat directly with our stylists on WhatsApp.
             </p>
           </div>
         </div>
