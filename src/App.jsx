@@ -1,10 +1,8 @@
 import React, { useState } from 'react';
 import Header from './components/Header';
-import InstagramHero from './components/InstagramHero';
 import ProductCard from './components/ProductCard';
 import ProductModal from './components/ProductModal';
 import CartDrawer from './components/CartDrawer';
-import StoryViewerModal from './components/StoryViewerModal';
 import WishlistModal from './components/WishlistModal';
 import { PRODUCTS } from './data/products';
 
@@ -18,7 +16,6 @@ export default function App() {
     PRODUCTS[1]
   ]);
   const [activeProduct, setActiveProduct] = useState(null);
-  const [activeStory, setActiveStory] = useState(null);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isWishlistOpen, setIsWishlistOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -103,14 +100,6 @@ export default function App() {
         onSearchChange={setSearchQuery}
         wishlistCount={wishlist.length}
         onOpenWishlist={() => setIsWishlistOpen(true)}
-      />
-
-      {/* Instagram Spotlight & Brand Narrative */}
-      <InstagramHero
-        onExploreClick={() => {
-          document.getElementById('catalog-grid')?.scrollIntoView({ behavior: 'smooth' });
-        }}
-        onSelectStory={setActiveStory}
       />
 
       {/* Catalog & Filter Section */}
@@ -289,12 +278,6 @@ export default function App() {
         cartItems={cartItems}
         onRemoveItem={handleRemoveItem}
         onClearCart={() => setCartItems([])}
-      />
-
-      {/* Instagram Story Highlights Modal */}
-      <StoryViewerModal
-        story={activeStory}
-        onClose={() => setActiveStory(null)}
       />
 
       {/* Wishlist Modal */}

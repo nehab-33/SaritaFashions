@@ -141,11 +141,3 @@ export const PRODUCTS = [
     inStock: true
   }
 ];
-
-export const INSTAGRAM_HIGHLIGHTS = [
-  { id: 1, title: 'Client Diariez', cover: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=200&q=80' },
-  { id: 2, title: 'Drape Reels', cover: 'https://images.unsplash.com/photo-1609357605129-26f69add5d6e?auto=format&fit=crop&w=200&q=80' },
-  { id: 3, title: 'Real Brides', cover: 'https://images.unsplash.com/photo-1566737236500-c8ac43014a67?auto=format&fit=crop&w=200&q=80' },
-  { id: 4, title: 'Weave Process', cover: 'https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=200&q=80' },
-  { id: 5, title: 'Dispatches', cover: 'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=200&q=80' }
-];
