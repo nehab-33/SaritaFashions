@@ -292,13 +292,31 @@ export default function App() {
           paddingTop: '20px',
           borderTop: '1px solid var(--md-sys-color-outline-variant)',
           display: 'flex',
-          justifyContent: 'space-between',
+          flexDirection: 'column',
           alignItems: 'center',
+          justifyContent: 'center',
+          gap: '6px',
+          textAlign: 'center',
           fontSize: '12px',
           color: 'var(--md-sys-color-outline)'
         }}>
-          <span>&copy; {new Date().getFullYear()} AURA Boutique Couture. All Rights Reserved.</span>
-          <span>Sample Prototype Ready for Client Pitch</span>
+          <div>&copy; {new Date().getFullYear()} AURA Boutique Couture. All Rights Reserved.</div>
+          <div>
+            Designed and Developed by{' '}
+            <a
+              href="https://ninadpatil3.netlify.app/"
+              target="_blank"
+              rel="noreferrer"
+              style={{
+                color: 'var(--md-sys-color-primary)',
+                fontWeight: '600',
+                textDecoration: 'none',
+                borderBottom: '1px dotted var(--md-sys-color-primary)'
+              }}
+            >
+              Ninad Patil
+            </a>
+          </div>
         </div>
       </footer>
 
