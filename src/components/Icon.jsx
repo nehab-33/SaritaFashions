@@ -129,6 +129,20 @@ export function Icon({ name, size = 18, color = 'currentColor', fill = 'none', s
         </svg>
       );
 
+    case 'chevron_left':
+      return (
+        <svg {...props} fill="none" strokeWidth={2.5}>
+          <polyline points="15 18 9 12 15 6" />
+        </svg>
+      );
+
+    case 'chevron_right':
+      return (
+        <svg {...props} fill="none" strokeWidth={2.5}>
+          <polyline points="9 18 15 12 9 6" />
+        </svg>
+      );
+
     default:
       return null;
   }

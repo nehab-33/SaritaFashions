@@ -1,15 +1,60 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import Icon from './Icon';
 
 export default function ProductModal({ product, onClose, onAddToCart }) {
   if (!product) return null;
 
-  const [selectedImage, setSelectedImage] = useState(product.images[0]);
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [stitchedBlouse, setStitchedBlouse] = useState(false);
   const [fallPico, setFallPico] = useState(true);
+  const [dragOffset, setDragOffset] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const dragStartX = useRef(0);
+  const totalImages = product.images.length;
 
   const extraCost = (stitchedBlouse ? 899 : 0) + (fallPico ? 199 : 0);
   const finalPrice = product.price + extraCost;
+
+  const handleNext = (e) => {
+    if (e) e.stopPropagation();
+    setActiveImageIndex((prev) => (prev + 1) % totalImages);
+  };
+
+  const handlePrev = (e) => {
+    if (e) e.stopPropagation();
+    setActiveImageIndex((prev) => (prev - 1 + totalImages) % totalImages);
+  };
+
+  // Drag and touch gesture handling inside dialog
+  const handlePointerDown = (e) => {
+    dragStartX.current = e.clientX;
+    setIsDragging(true);
+  };
+
+  const handlePointerMove = (e) => {
+    if (!isDragging) return;
+    const diff = e.clientX - dragStartX.current;
+    setDragOffset(diff);
+  };
+
+  const handlePointerUp = () => {
+    if (!isDragging) return;
+    setIsDragging(false);
+
+    if (dragOffset < -45) {
+      handleNext();
+    } else if (dragOffset > 45) {
+      handlePrev();
+    }
+    setDragOffset(0);
+  };
+
+  const handlePointerLeave = () => {
+    if (isDragging) {
+      handlePointerUp();
+    }
+  };
 
   const handleWhatsAppInquiry = () => {
     const message = `Hello Aura Boutique,\nI am interested in:\n- Item: ${product.name}\n- Price: ₹${finalPrice} (Base: ₹${product.price}${stitchedBlouse ? ' + Stitched Blouse' : ''}${fallPico ? ' + Fall & Pico' : ''})\n- Fabric: ${product.fabric}\nCould you confirm delivery date and send photo drape reels?`;
@@ -65,20 +110,108 @@ export default function ProductModal({ product, onClose, onAddToCart }) {
           <Icon name="close" size={18} color="var(--md-sys-color-on-surface)" />
         </button>
 
-        {/* Left Column: Image Previews */}
-        <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          <div style={{
-            width: '100%',
-            height: '440px',
-            borderRadius: 'var(--md-shape-lg)',
-            overflow: 'hidden',
-            backgroundColor: 'var(--md-sys-color-surface-container)'
-          }}>
-            <img
-              src={selectedImage}
-              alt={product.name}
-              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-            />
+        {/* Left Column: Draggable Image Slider Previews */}
+        <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '14px', userSelect: 'none' }}>
+          <div
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerLeave={handlePointerLeave}
+            style={{
+              width: '100%',
+              height: '440px',
+              borderRadius: 'var(--md-shape-lg)',
+              overflow: 'hidden',
+              backgroundColor: 'var(--md-sys-color-surface-container)',
+              position: 'relative',
+              cursor: isDragging ? 'grabbing' : 'grab',
+              touchAction: 'pan-y'
+            }}
+          >
+            {/* Sliding Track */}
+            <div style={{
+              width: `${totalImages * 100}%`,
+              height: '100%',
+              display: 'flex',
+              transform: `translateX(calc(-${(activeImageIndex * 100) / totalImages}% + ${dragOffset}px))`,
+              transition: isDragging ? 'none' : 'transform 0.35s cubic-bezier(0.25, 1, 0.5, 1)'
+            }}>
+              {product.images.map((img, i) => (
+                <div
+                  key={i}
+                  style={{
+                    width: `${100 / totalImages}%`,
+                    height: '100%',
+                    flexShrink: 0
+                  }}
+                >
+                  <img
+                    src={img}
+                    alt={`${product.name} view ${i + 1}`}
+                    draggable={false}
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'cover',
+                      pointerEvents: 'none'
+                    }}
+                  />
+                </div>
+              ))}
+            </div>
+
+            {/* Prev / Next Arrows */}
+            {totalImages > 1 && (
+              <>
+                <button
+                  onClick={handlePrev}
+                  style={{
+                    position: 'absolute',
+                    top: '50%',
+                    left: '12px',
+                    transform: 'translateY(-50%)',
+                    width: '36px',
+                    height: '36px',
+                    borderRadius: '50%',
+                    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                    backdropFilter: 'blur(4px)',
+                    border: 'none',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    boxShadow: '0 2px 6px rgba(0,0,0,0.2)',
+                    zIndex: 4
+                  }}
+                >
+                  <Icon name="chevron_left" size={18} color="#222" />
+                </button>
+
+                <button
+                  onClick={handleNext}
+                  style={{
+                    position: 'absolute',
+                    top: '50%',
+                    right: '12px',
+                    transform: 'translateY(-50%)',
+                    width: '36px',
+                    height: '36px',
+                    borderRadius: '50%',
+                    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                    backdropFilter: 'blur(4px)',
+                    border: 'none',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    boxShadow: '0 2px 6px rgba(0,0,0,0.2)',
+                    zIndex: 4
+                  }}
+                >
+                  <Icon name="chevron_right" size={18} color="#222" />
+                </button>
+              </>
+            )}
           </div>
 
           {/* Thumbnail Strip */}
@@ -86,14 +219,16 @@ export default function ProductModal({ product, onClose, onAddToCart }) {
             {product.images.map((img, i) => (
               <div
                 key={i}
-                onClick={() => setSelectedImage(img)}
+                onClick={() => setActiveImageIndex(i)}
                 style={{
                   width: '64px',
                   height: '80px',
                   borderRadius: 'var(--md-shape-sm)',
                   overflow: 'hidden',
                   cursor: 'pointer',
-                  border: selectedImage === img ? '2px solid var(--md-sys-color-primary)' : '1px solid var(--md-sys-color-outline-variant)'
+                  border: activeImageIndex === i ? '2px solid var(--md-sys-color-primary)' : '1px solid var(--md-sys-color-outline-variant)',
+                  opacity: activeImageIndex === i ? 1 : 0.7,
+                  transition: 'all 0.2s'
                 }}
               >
                 <img src={img} alt="preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />

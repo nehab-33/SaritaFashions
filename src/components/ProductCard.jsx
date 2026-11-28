@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import Icon from './Icon';
 
 export default function ProductCard({
@@ -9,48 +9,140 @@ export default function ProductCard({
   onToggleWishlist
 }) {
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [isHovered, setIsHovered] = useState(false);
+  const [dragOffset, setDragOffset] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const dragStartX = useRef(0);
+  const hasDragged = useRef(false);
 
   const discountPercent = Math.round(
     ((product.originalPrice - product.price) / product.originalPrice) * 100
   );
 
+  const totalImages = product.images.length;
+
+  const handleNext = (e) => {
+    if (e) e.stopPropagation();
+    setActiveImageIndex((prev) => (prev + 1) % totalImages);
+  };
+
+  const handlePrev = (e) => {
+    if (e) e.stopPropagation();
+    setActiveImageIndex((prev) => (prev - 1 + totalImages) % totalImages);
+  };
+
+  // Drag and touch gesture handling
+  const handlePointerDown = (e) => {
+    dragStartX.current = e.clientX;
+    hasDragged.current = false;
+    setIsDragging(true);
+  };
+
+  const handlePointerMove = (e) => {
+    if (!isDragging) return;
+    const diff = e.clientX - dragStartX.current;
+    if (Math.abs(diff) > 5) {
+      hasDragged.current = true;
+    }
+    setDragOffset(diff);
+  };
+
+  const handlePointerUp = () => {
+    if (!isDragging) return;
+    setIsDragging(false);
+
+    // Swipe threshold: 45px
+    if (dragOffset < -45) {
+      handleNext();
+    } else if (dragOffset > 45) {
+      handlePrev();
+    }
+    setDragOffset(0);
+  };
+
+  const handlePointerLeave = () => {
+    if (isDragging) {
+      handlePointerUp();
+    }
+  };
+
+  const handleCardClick = () => {
+    // Only open dialog if user tapped/clicked without dragging
+    if (!hasDragged.current) {
+      onQuickView(product);
+    }
+  };
+
   return (
-    <div style={{
-      backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-      borderRadius: 'var(--md-shape-lg)',
-      overflow: 'hidden',
-      border: '1px solid var(--md-sys-color-outline-variant)',
-      display: 'flex',
-      flexDirection: 'column',
-      transition: 'transform 0.2s ease, box-shadow 0.2s ease',
-      boxShadow: 'var(--md-elevation-1)',
-      position: 'relative'
-    }}>
-      {/* Image Gallery Container */}
-      <div style={{
-        position: 'relative',
-        width: '100%',
-        paddingTop: '130%',
+    <div
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      style={{
+        backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+        borderRadius: 'var(--md-shape-lg)',
         overflow: 'hidden',
-        backgroundColor: 'var(--md-sys-color-surface-container)'
-      }}>
-        <img
-          src={product.images[activeImageIndex]}
-          alt={product.name}
-          onClick={() => onQuickView(product)}
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-            cursor: 'pointer',
-            transition: 'transform 0.3s ease'
-          }}
-          onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.04)'}
-          onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
-        />
+        border: '1px solid var(--md-sys-color-outline-variant)',
+        display: 'flex',
+        flexDirection: 'column',
+        boxShadow: isHovered ? 'var(--md-elevation-3)' : 'var(--md-elevation-1)',
+        transition: 'box-shadow 0.25s ease',
+        position: 'relative',
+        userSelect: 'none'
+      }}
+    >
+      {/* Draggable Sliding Carousel Track Container */}
+      <div
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerLeave={handlePointerLeave}
+        onClick={handleCardClick}
+        style={{
+          position: 'relative',
+          width: '100%',
+          paddingTop: '130%',
+          overflow: 'hidden',
+          backgroundColor: 'var(--md-sys-color-surface-container)',
+          cursor: isDragging ? 'grabbing' : 'grab',
+          touchAction: 'pan-y'
+        }}
+      >
+        {/* Horizontal sliding track with real-time drag feedback */}
+        <div style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          width: `${totalImages * 100}%`,
+          height: '100%',
+          display: 'flex',
+          transform: `translateX(calc(-${(activeImageIndex * 100) / totalImages}% + ${dragOffset}px))`,
+          transition: isDragging ? 'none' : 'transform 0.35s cubic-bezier(0.25, 1, 0.5, 1)'
+        }}>
+          {product.images.map((imgUrl, idx) => (
+            <div
+              key={idx}
+              style={{
+                width: `${100 / totalImages}%`,
+                height: '100%',
+                flexShrink: 0,
+                position: 'relative'
+              }}
+            >
+              <img
+                src={imgUrl}
+                alt={`${product.name} view ${idx + 1}`}
+                draggable={false}
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'cover',
+                  pointerEvents: 'none'
+                }}
+              />
+            </div>
+          ))}
+        </div>
 
         {/* Badge Pill */}
         {product.badge && (
@@ -66,13 +158,15 @@ export default function ProductCard({
             padding: '4px 10px',
             borderRadius: 'var(--md-shape-full)',
             letterSpacing: '0.4px',
-            boxShadow: '0 2px 4px rgba(0,0,0,0.08)'
+            boxShadow: '0 2px 4px rgba(0,0,0,0.08)',
+            zIndex: 3,
+            pointerEvents: 'none'
           }}>
             {product.badge}
           </div>
         )}
 
-        {/* Heart / Wishlist Toggle */}
+        {/* Wishlist Heart Button */}
         <button
           onClick={(e) => {
             e.stopPropagation();
@@ -85,13 +179,14 @@ export default function ProductCard({
             width: '34px',
             height: '34px',
             borderRadius: 'var(--md-shape-full)',
-            backgroundColor: 'rgba(255, 255, 255, 0.9)',
+            backgroundColor: 'rgba(255, 255, 255, 0.92)',
             border: 'none',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             cursor: 'pointer',
-            boxShadow: '0 2px 6px rgba(0,0,0,0.12)'
+            boxShadow: '0 2px 6px rgba(0,0,0,0.12)',
+            zIndex: 3
           }}
         >
           <Icon
@@ -102,8 +197,67 @@ export default function ProductCard({
           />
         </button>
 
-        {/* Multi-Photo Indicator Dots */}
-        {product.images.length > 1 && (
+        {/* Next / Prev Slider Arrows */}
+        {totalImages > 1 && (
+          <>
+            <button
+              onClick={handlePrev}
+              title="Previous Photo"
+              style={{
+                position: 'absolute',
+                top: '50%',
+                left: '8px',
+                transform: 'translateY(-50%)',
+                width: '30px',
+                height: '30px',
+                borderRadius: '50%',
+                backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                backdropFilter: 'blur(4px)',
+                border: 'none',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                opacity: isHovered ? 1 : 0,
+                transition: 'opacity 0.2s',
+                boxShadow: '0 2px 5px rgba(0,0,0,0.2)',
+                zIndex: 3
+              }}
+            >
+              <Icon name="chevron_left" size={16} color="#222" />
+            </button>
+
+            <button
+              onClick={handleNext}
+              title="Next Photo"
+              style={{
+                position: 'absolute',
+                top: '50%',
+                right: '8px',
+                transform: 'translateY(-50%)',
+                width: '30px',
+                height: '30px',
+                borderRadius: '50%',
+                backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                backdropFilter: 'blur(4px)',
+                border: 'none',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                opacity: isHovered ? 1 : 0,
+                transition: 'opacity 0.2s',
+                boxShadow: '0 2px 5px rgba(0,0,0,0.2)',
+                zIndex: 3
+              }}
+            >
+              <Icon name="chevron_right" size={16} color="#222" />
+            </button>
+          </>
+        )}
+
+        {/* Sliding Indicator Dots */}
+        {totalImages > 1 && (
           <div style={{
             position: 'absolute',
             bottom: '10px',
@@ -114,7 +268,8 @@ export default function ProductCard({
             backgroundColor: 'rgba(0,0,0,0.3)',
             backdropFilter: 'blur(4px)',
             padding: '3px 8px',
-            borderRadius: 'var(--md-shape-full)'
+            borderRadius: 'var(--md-shape-full)',
+            zIndex: 3
           }}>
             {product.images.map((_, idx) => (
               <span
@@ -124,12 +279,12 @@ export default function ProductCard({
                   setActiveImageIndex(idx);
                 }}
                 style={{
-                  width: idx === activeImageIndex ? '14px' : '6px',
+                  width: idx === activeImageIndex ? '16px' : '6px',
                   height: '6px',
                   borderRadius: 'var(--md-shape-full)',
                   backgroundColor: idx === activeImageIndex ? '#ffffff' : 'rgba(255,255,255,0.6)',
                   cursor: 'pointer',
-                  transition: 'all 0.2s'
+                  transition: 'all 0.25s ease'
                 }}
               />
             ))}
