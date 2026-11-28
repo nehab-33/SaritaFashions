@@ -16,22 +16,22 @@ export default function App() {
     document.title = 'AURA | Luxury Saree & Ethnic Couture';
   }, []);
 
-  // Load initial cart and wishlist from browser localStorage (persists across refresh)
+  // Load initial cart and wishlist from browser localStorage (default to empty [])
   const [cartItems, setCartItems] = useState(() => {
     try {
       const saved = localStorage.getItem('aura_cart');
-      return saved ? JSON.parse(saved) : [PRODUCTS[0]];
+      return saved ? JSON.parse(saved) : [];
     } catch {
-      return [PRODUCTS[0]];
+      return [];
     }
   });
 
   const [wishlist, setWishlist] = useState(() => {
     try {
       const saved = localStorage.getItem('aura_wishlist');
-      return saved ? JSON.parse(saved) : [PRODUCTS[1]];
+      return saved ? JSON.parse(saved) : [];
     } catch {
-      return [PRODUCTS[1]];
+      return [];
     }
   });
 
