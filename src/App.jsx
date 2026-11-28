@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Header from './components/Header';
 import ProductCard from './components/ProductCard';
 import ProductModal from './components/ProductModal';
@@ -16,17 +16,48 @@ export default function App() {
     document.title = 'AURA | Luxury Saree & Ethnic Couture';
   }, []);
 
-  const [cartItems, setCartItems] = useState([
-    PRODUCTS[0]
-  ]);
-  const [wishlist, setWishlist] = useState([
-    PRODUCTS[1]
-  ]);
+  // Load initial cart and wishlist from browser localStorage (persists across refresh)
+  const [cartItems, setCartItems] = useState(() => {
+    try {
+      const saved = localStorage.getItem('aura_cart');
+      return saved ? JSON.parse(saved) : [PRODUCTS[0]];
+    } catch {
+      return [PRODUCTS[0]];
+    }
+  });
+
+  const [wishlist, setWishlist] = useState(() => {
+    try {
+      const saved = localStorage.getItem('aura_wishlist');
+      return saved ? JSON.parse(saved) : [PRODUCTS[1]];
+    } catch {
+      return [PRODUCTS[1]];
+    }
+  });
+
   const [activeProduct, setActiveProduct] = useState(null);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isWishlistOpen, setIsWishlistOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [toastMessage, setToastMessage] = useState('');
+
+  // Persist cart to localStorage on change
+  useEffect(() => {
+    try {
+      localStorage.setItem('aura_cart', JSON.stringify(cartItems));
+    } catch (e) {
+      console.error('Failed to save cart to localStorage', e);
+    }
+  }, [cartItems]);
+
+  // Persist wishlist to localStorage on change
+  useEffect(() => {
+    try {
+      localStorage.setItem('aura_wishlist', JSON.stringify(wishlist));
+    } catch (e) {
+      console.error('Failed to save wishlist to localStorage', e);
+    }
+  }, [wishlist]);
 
   const crafts = ['All', 'Handloom Kadhwa Zari', 'Kalamkari Hand Painted', 'Zardozi Embroidery', 'Lucknowi Hand Chikankari'];
 
