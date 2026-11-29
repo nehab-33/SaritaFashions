@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import Icon from './Icon';
 import AlertDialog from './AlertDialog';
+import UpiPaymentModal from './UpiPaymentModal';
 
 export default function CartDrawer({
   isOpen,
@@ -9,7 +10,8 @@ export default function CartDrawer({
   onRemoveItem,
   onClearCart,
   currentUser,
-  onOpenAuth
+  onOpenAuth,
+  onOrderCompleted
 }) {
   if (!isOpen) return null;
 
@@ -17,7 +19,9 @@ export default function CartDrawer({
   const [customerPhone, setCustomerPhone] = useState(currentUser?.phone || '');
   const [customerName, setCustomerName] = useState(currentUser?.name || '');
   const [addressLine, setAddressLine] = useState(currentUser?.address?.addressLine || '');
+  const [paymentMethod, setPaymentMethod] = useState('UPI'); // 'UPI' or 'COD'
   const [orderPlaced, setOrderPlaced] = useState(false);
+  const [activeUpiOrder, setActiveUpiOrder] = useState(null);
 
   // Themed Alert state
   const [alertConfig, setAlertConfig] = useState({
@@ -53,41 +57,125 @@ export default function CartDrawer({
     }
   }, [currentUser]);
 
+  // Check if any item in cart has custom stitching add-on
+  const hasCustomStitching = cartItems.some((item) => item.addons?.stitchedBlouse === true);
+
+  // Bill calculations
   const subtotal = cartItems.reduce((acc, item) => acc + item.price, 0);
   const shipping = subtotal >= 3000 || subtotal === 0 ? 0 : 150;
-  const total = subtotal + shipping;
+  const codFee = paymentMethod === 'COD' ? 60 : 0;
+  const total = subtotal + shipping + codFee;
+
+  const validateCustomerDetails = () => {
+    if (!customerName.trim() || !customerPhone.trim()) {
+      showAlert(
+        'Missing Details',
+        'Please enter your Full Name and Mobile Number to proceed.',
+        'warning'
+      );
+      return false;
+    }
+    if (!addressLine.trim() || !deliveryPincode.trim()) {
+      showAlert(
+        'Delivery Address Required',
+        'Please fill in your Delivery Address and 6-digit Pincode.',
+        'warning'
+      );
+      return false;
+    }
+    return true;
+  };
+
+  // Handle Order Placement (UPI or COD)
+  const handleProceedToPayment = () => {
+    if (!validateCustomerDetails()) return;
+
+    const generatedOrderId = `AUR-${Math.floor(1000 + Math.random() * 9000)}`;
+
+    const currentOrder = {
+      orderId: generatedOrderId,
+      customerId: currentUser?.id || 'CID-GUEST',
+      customerName: customerName.trim(),
+      customerPhone: customerPhone.trim(),
+      address: `${addressLine.trim()}, Pincode: ${deliveryPincode.trim()}`,
+      items: cartItems,
+      subtotal,
+      shipping,
+      codFee,
+      totalAmount: total,
+      paymentMethod,
+      date: new Date().toISOString()
+    };
+
+    if (paymentMethod === 'UPI') {
+      // Launch Dynamic UPI QR Modal
+      setActiveUpiOrder(currentOrder);
+    } else {
+      // Cash on Delivery Order Flow
+      setOrderPlaced(true);
+      setTimeout(() => {
+        setOrderPlaced(false);
+        onClearCart();
+        if (onOrderCompleted) {
+          onOrderCompleted({
+            ...currentOrder,
+            status: 'Confirmed (COD)',
+            paymentStatus: 'Pending (Cash on Delivery)'
+          });
+        }
+        showAlert(
+          'COD Order Confirmed!',
+          `Your Cash on Delivery order #${generatedOrderId} for ₹${total.toLocaleString(
+            'en-IN'
+          )} has been placed. Please keep exact cash ready upon delivery.`,
+          'success',
+          () => onClose()
+        );
+      }, 1400);
+    }
+  };
+
+  const handleUpiPaymentSuccess = (paymentMeta) => {
+    onClearCart();
+    if (onOrderCompleted) {
+      onOrderCompleted({
+        ...activeUpiOrder,
+        status: 'Paid & Confirmed',
+        paymentStatus: 'Paid via UPI',
+        utr: paymentMeta.utr,
+        note: paymentMeta.note
+      });
+    }
+    showAlert(
+      'Payment Received!',
+      `Thank you! Order #${paymentMeta.orderId} for ₹${paymentMeta.amount.toLocaleString(
+        'en-IN'
+      )} has been verified and confirmed.`,
+      'success',
+      () => onClose()
+    );
+  };
 
   const handleWhatsAppCheckout = () => {
     if (cartItems.length === 0) return;
     const itemList = cartItems
-      .map((item, idx) => `${idx + 1}. ${item.name} - ₹${item.price}`)
+      .map(
+        (item, idx) =>
+          `${idx + 1}. ${item.name} - ₹${item.price}${
+            item.addons?.stitchedBlouse ? ' (+Custom Blouse Stitching)' : ''
+          }${item.addons?.fallPico ? ' (+Fall & Pico)' : ''}`
+      )
       .join('\n');
 
-    const msg = `*NEW ORDER from Aura Boutique Website*\nName: ${customerName || 'Customer'}\nPhone: ${customerPhone || 'Not provided'}\nPincode: ${deliveryPincode || 'Check delivery'}\n\n*Items:*\n${itemList}\n\n*Total Amount: ₹${total.toLocaleString('en-IN')}*\nPlease confirm availability & share UPI QR for payment.`;
+    const msg = `*NEW INQUIRY / ORDER from Aura Boutique Website*\nName: ${
+      customerName || 'Customer'
+    }\nPhone: ${customerPhone || 'Not provided'}\nAddress: ${addressLine || 'Not provided'}, Pincode: ${
+      deliveryPincode || 'Check delivery'
+    }\nPayment Mode: ${paymentMethod}\n\n*Items:*\n${itemList}\n\n*Total Amount: ₹${total.toLocaleString(
+      'en-IN'
+    )}*\nPlease confirm dispatch availability.`;
 
     window.open(`https://wa.me/919876543210?text=${encodeURIComponent(msg)}`, '_blank');
-  };
-
-  const handleDirectCheckout = () => {
-    if (!customerName || !customerPhone) {
-      showAlert(
-        'Missing Details',
-        'Please enter your Full Name and Phone Number to proceed with checkout.',
-        'warning'
-      );
-      return;
-    }
-    setOrderPlaced(true);
-    setTimeout(() => {
-      onClearCart();
-      setOrderPlaced(false);
-      showAlert(
-        'Order Received!',
-        'Thank you! Your simulated boutique order has been placed. You will receive an instant dispatch update.',
-        'success',
-        () => onClose()
-      );
-    }, 1800);
   };
 
   return (
@@ -108,7 +196,7 @@ export default function CartDrawer({
       <div
         style={{
           width: '100%',
-          maxWidth: '440px',
+          maxWidth: '450px',
           height: '100%',
           backgroundColor: 'var(--md-sys-color-surface)',
           display: 'flex',
@@ -120,7 +208,7 @@ export default function CartDrawer({
         {/* Drawer Header */}
         <div
           style={{
-            padding: '20px',
+            padding: '18px 20px',
             borderBottom: '1px solid var(--md-sys-color-outline-variant)',
             display: 'flex',
             alignItems: 'center',
@@ -130,7 +218,7 @@ export default function CartDrawer({
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Icon name="bag" size={20} color="var(--md-sys-color-primary)" />
             <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '18px', fontWeight: '700' }}>
-              Your Bag ({cartItems.length})
+              Shopping Bag ({cartItems.length})
             </h3>
           </div>
           <button
@@ -154,7 +242,7 @@ export default function CartDrawer({
             padding: '20px',
             display: 'flex',
             flexDirection: 'column',
-            gap: '14px'
+            gap: '12px'
           }}
         >
           {cartItems.length === 0 ? (
@@ -200,7 +288,7 @@ export default function CartDrawer({
                 />
                 <div style={{ flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <h4 style={{ fontSize: '13px', fontWeight: '600', maxWidth: '180px' }}>
+                    <h4 style={{ fontSize: '13px', fontWeight: '600', maxWidth: '190px' }}>
                       {item.name}
                     </h4>
                     <button
@@ -218,6 +306,22 @@ export default function CartDrawer({
                   <span style={{ fontSize: '11px', color: 'var(--md-sys-color-outline)' }}>
                     {item.fabric}
                   </span>
+                  {item.addons?.stitchedBlouse && (
+                    <span
+                      style={{
+                        fontSize: '10px',
+                        color: 'var(--md-sys-color-primary)',
+                        fontWeight: '600'
+                      }}
+                    >
+                      + Stitched Blouse
+                    </span>
+                  )}
+                  {item.addons?.fallPico && (
+                    <span style={{ fontSize: '10px', color: '#188038', fontWeight: '500' }}>
+                      + Saree Fall &amp; Pico
+                    </span>
+                  )}
                   <div
                     style={{
                       marginTop: 'auto',
@@ -234,23 +338,25 @@ export default function CartDrawer({
           )}
         </div>
 
-        {/* Checkout & WhatsApp Section */}
+        {/* Checkout & Payment Section */}
         {cartItems.length > 0 && (
           <div
             style={{
-              padding: '20px',
+              padding: '18px 20px',
               borderTop: '1px solid var(--md-sys-color-outline-variant)',
-              backgroundColor: 'var(--md-sys-color-surface-container-lowest)'
+              backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+              maxHeight: '62vh',
+              overflowY: 'auto'
             }}
           >
-            {/* Quick Customer Details Input or Profile badge */}
+            {/* Quick Customer Profile badge */}
             {currentUser ? (
               <div
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  padding: '8px 12px',
+                  padding: '7px 10px',
                   backgroundColor: 'var(--md-sys-color-primary-container)',
                   color: 'var(--md-sys-color-on-primary-container)',
                   borderRadius: 'var(--md-shape-sm)',
@@ -306,6 +412,7 @@ export default function CartDrawer({
               </div>
             )}
 
+            {/* Delivery Inputs */}
             <div
               style={{
                 display: 'grid',
@@ -328,7 +435,7 @@ export default function CartDrawer({
               />
               <input
                 type="text"
-                placeholder="Phone (for WhatsApp) *"
+                placeholder="Mobile (WhatsApp) *"
                 value={customerPhone}
                 onChange={(e) => setCustomerPhone(e.target.value)}
                 style={{
@@ -339,12 +446,13 @@ export default function CartDrawer({
                 }}
               />
             </div>
+
             <div
               style={{
                 display: 'grid',
                 gridTemplateColumns: '2fr 1fr',
                 gap: '8px',
-                marginBottom: '12px'
+                marginBottom: '14px'
               }}
             >
               <input
@@ -373,6 +481,111 @@ export default function CartDrawer({
               />
             </div>
 
+            {/* Payment Method Selector (UPI vs COD) */}
+            <div style={{ marginBottom: '14px' }}>
+              <label
+                style={{
+                  fontSize: '12px',
+                  fontWeight: '700',
+                  color: 'var(--md-sys-color-on-surface)',
+                  display: 'block',
+                  marginBottom: '8px'
+                }}
+              >
+                Select Payment Method:
+              </label>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                {/* UPI Option */}
+                <div
+                  onClick={() => setPaymentMethod('UPI')}
+                  style={{
+                    border:
+                      paymentMethod === 'UPI'
+                        ? '2px solid var(--md-sys-color-primary)'
+                        : '1px solid var(--md-sys-color-outline-variant)',
+                    backgroundColor:
+                      paymentMethod === 'UPI'
+                        ? 'var(--md-sys-color-surface-container-low)'
+                        : 'transparent',
+                    borderRadius: 'var(--md-shape-md)',
+                    padding: '10px 12px',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '2px',
+                    transition: 'all 0.2s'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      checked={paymentMethod === 'UPI'}
+                      onChange={() => setPaymentMethod('UPI')}
+                    />
+                    <span style={{ fontSize: '12px', fontWeight: '700' }}>UPI / QR Pay</span>
+                  </div>
+                  <span style={{ fontSize: '10px', color: '#188038', paddingLeft: '20px' }}>
+                    100% Free Shipping
+                  </span>
+                </div>
+
+                {/* COD Option */}
+                <div
+                  onClick={() => {
+                    if (hasCustomStitching) {
+                      showAlert(
+                        'COD Not Allowed',
+                        'Custom-tailored and bespoke stitched blouse orders require prepaid UPI payment.',
+                        'warning'
+                      );
+                      return;
+                    }
+                    setPaymentMethod('COD');
+                  }}
+                  style={{
+                    border:
+                      paymentMethod === 'COD'
+                        ? '2px solid var(--md-sys-color-primary)'
+                        : '1px solid var(--md-sys-color-outline-variant)',
+                    backgroundColor:
+                      paymentMethod === 'COD'
+                        ? 'var(--md-sys-color-surface-container-low)'
+                        : 'transparent',
+                    borderRadius: 'var(--md-shape-md)',
+                    padding: '10px 12px',
+                    cursor: hasCustomStitching ? 'not-allowed' : 'pointer',
+                    opacity: hasCustomStitching ? 0.6 : 1,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '2px',
+                    transition: 'all 0.2s'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      checked={paymentMethod === 'COD'}
+                      disabled={hasCustomStitching}
+                      onChange={() => setPaymentMethod('COD')}
+                    />
+                    <span style={{ fontSize: '12px', fontWeight: '700' }}>Cash on Delivery</span>
+                  </div>
+                  <span
+                    style={{
+                      fontSize: '10px',
+                      color: hasCustomStitching ? '#d93025' : 'var(--md-sys-color-outline)',
+                      paddingLeft: '20px'
+                    }}
+                  >
+                    {hasCustomStitching ? 'Disabled (Custom Stitch)' : '+₹60 Handling Fee'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
             {/* Bill Summary */}
             <div
               style={{
@@ -380,7 +593,10 @@ export default function CartDrawer({
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '6px',
-                marginBottom: '14px'
+                marginBottom: '14px',
+                backgroundColor: 'var(--md-sys-color-surface-container-low)',
+                padding: '12px',
+                borderRadius: 'var(--md-shape-md)'
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -394,9 +610,15 @@ export default function CartDrawer({
                   color: shipping === 0 ? '#188038' : 'inherit'
                 }}
               >
-                <span>Shipping</span>
+                <span>Express Shipping</span>
                 <span>{shipping === 0 ? 'FREE' : `₹${shipping}`}</span>
               </div>
+              {paymentMethod === 'COD' && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#c25e00' }}>
+                  <span>COD Handling Charge</span>
+                  <span>+₹{codFee}</span>
+                </div>
+              )}
               <div
                 style={{
                   display: 'flex',
@@ -417,7 +639,7 @@ export default function CartDrawer({
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               <button
                 disabled={orderPlaced}
-                onClick={handleDirectCheckout}
+                onClick={handleProceedToPayment}
                 style={{
                   backgroundColor: 'var(--md-sys-color-primary)',
                   color: 'var(--md-sys-color-on-primary)',
@@ -430,12 +652,17 @@ export default function CartDrawer({
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: '8px'
+                  gap: '8px',
+                  boxShadow: 'var(--md-elevation-1)'
                 }}
               >
-                <Icon name="lock" size={16} color="var(--md-sys-color-on-primary)" />
+                <Icon name={paymentMethod === 'UPI' ? 'spa' : 'truck'} size={17} color="#ffffff" />
                 <span>
-                  {orderPlaced ? 'Processing Payment...' : 'Instant Pay (UPI / Cards / NetBanking)'}
+                  {orderPlaced
+                    ? 'Confirming COD Order...'
+                    : paymentMethod === 'UPI'
+                      ? `Pay ₹${total.toLocaleString('en-IN')} via UPI / Dynamic QR`
+                      : `Place Cash on Delivery Order (₹${total.toLocaleString('en-IN')})`}
                 </span>
               </button>
 
@@ -445,24 +672,32 @@ export default function CartDrawer({
                   backgroundColor: '#25D366',
                   color: '#ffffff',
                   border: 'none',
-                  padding: '12px',
+                  padding: '10px',
                   borderRadius: 'var(--md-shape-full)',
                   fontWeight: '600',
-                  fontSize: '13px',
+                  fontSize: '12px',
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: '8px'
+                  gap: '6px'
                 }}
               >
-                <Icon name="whatsapp" size={17} color="#ffffff" />
-                <span>Checkout via WhatsApp</span>
+                <Icon name="whatsapp" size={16} color="#ffffff" />
+                <span>Order Inquiry via WhatsApp</span>
               </button>
             </div>
           </div>
         )}
       </div>
+
+      {/* Dynamic UPI QR Modal */}
+      <UpiPaymentModal
+        isOpen={Boolean(activeUpiOrder)}
+        onClose={() => setActiveUpiOrder(null)}
+        orderDetails={activeUpiOrder}
+        onPaymentSuccess={handleUpiPaymentSuccess}
+      />
 
       {/* Themed Alert Dialog */}
       <AlertDialog
