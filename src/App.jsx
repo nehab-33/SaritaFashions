@@ -5,6 +5,8 @@ import ProductModal from './components/ProductModal';
 import CartDrawer from './components/CartDrawer';
 import WishlistModal from './components/WishlistModal';
 import AuthModal from './components/AuthModal';
+import OrderSuccessModal from './components/OrderSuccessModal';
+import OrdersDrawer from './components/OrdersDrawer';
 import Icon from './components/Icon';
 import { PRODUCTS } from './data/products';
 
@@ -40,8 +42,35 @@ export default function App() {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isWishlistOpen, setIsWishlistOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [isOrdersOpen, setIsOrdersOpen] = useState(false);
+  const [successOrder, setSuccessOrder] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [toastMessage, setToastMessage] = useState('');
+
+  // Orders history (persisted in localStorage)
+  const [orders, setOrders] = useState(() => {
+    try {
+      const saved = localStorage.getItem('aura_orders');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  // Sync orders to localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem('aura_orders', JSON.stringify(orders));
+    } catch (e) {
+      console.error('Failed to sync orders', e);
+    }
+  }, [orders]);
+
+  // Handle new order placed (from UPI or COD)
+  const handleOrderCompleted = (newOrder) => {
+    setOrders((prev) => [newOrder, ...prev]);
+    setSuccessOrder(newOrder);
+  };
 
   // Current logged in user (persisted in localStorage)
   const [currentUser, setCurrentUser] = useState(() => {
@@ -500,6 +529,7 @@ export default function App() {
           setIsCartOpen(false);
           setIsAuthOpen(true);
         }}
+        onOrderCompleted={handleOrderCompleted}
       />
 
       {/* Wishlist Modal */}
@@ -520,6 +550,33 @@ export default function App() {
         onSignup={handleSignup}
         onLogout={handleLogout}
         onSaveAddress={handleSaveAddress}
+        orders={orders}
+        onOpenOrders={() => {
+          setIsAuthOpen(false);
+          setIsOrdersOpen(true);
+        }}
+      />
+
+      {/* Order Success Confirmation Screen */}
+      <OrderSuccessModal
+        isOpen={Boolean(successOrder)}
+        order={successOrder}
+        onClose={() => setSuccessOrder(null)}
+        onViewOrders={() => {
+          setSuccessOrder(null);
+          setIsOrdersOpen(true);
+        }}
+      />
+
+      {/* "My Orders" Tracker Drawer */}
+      <OrdersDrawer
+        isOpen={isOrdersOpen}
+        onClose={() => setIsOrdersOpen(false)}
+        orders={orders}
+        onShopNow={() => {
+          setIsOrdersOpen(false);
+          document.getElementById('catalog-grid')?.scrollIntoView({ behavior: 'smooth' });
+        }}
       />
     </div>
   );

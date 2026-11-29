@@ -9,7 +9,9 @@ export default function AuthModal({
   onLogin,
   onSignup,
   onLogout,
-  onSaveAddress
+  onSaveAddress,
+  orders = [],
+  onOpenOrders
 }) {
   if (!isOpen) return null;
 
@@ -356,7 +358,7 @@ export default function AuthModal({
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
-                  marginBottom: '6px'
+                  marginBottom: '8px'
                 }}
               >
                 <div
@@ -371,25 +373,64 @@ export default function AuthModal({
                   <Icon name="bag" size={16} color="var(--md-sys-color-primary)" />
                   <span>My Orders</span>
                 </div>
-                <span
+                <button
+                  onClick={() => {
+                    onClose();
+                    if (onOpenOrders) onOpenOrders();
+                  }}
                   style={{
                     backgroundColor: 'var(--md-sys-color-primary-container)',
                     color: 'var(--md-sys-color-on-primary-container)',
                     borderRadius: 'var(--md-shape-full)',
-                    padding: '2px 8px',
+                    padding: '3px 10px',
                     fontSize: '11px',
-                    fontWeight: '700'
+                    fontWeight: '700',
+                    border: 'none',
+                    cursor: 'pointer'
                   }}
                 >
-                  0 Orders
-                </span>
+                  {orders.length} {orders.length === 1 ? 'Order' : 'Orders'} &bull; View All
+                </button>
               </div>
-              <p
-                style={{ fontSize: '12px', color: 'var(--md-sys-color-outline)', lineHeight: 1.4 }}
-              >
-                You have no active orders yet. Orders you place will be tracked here with live
-                status.
-              </p>
+
+              {orders.length === 0 ? (
+                <p
+                  style={{
+                    fontSize: '12px',
+                    color: 'var(--md-sys-color-outline)',
+                    lineHeight: 1.4
+                  }}
+                >
+                  You have no active orders yet. Orders you place will be tracked here with live
+                  status.
+                </p>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  <div style={{ fontSize: '12px', color: 'var(--md-sys-color-on-surface)' }}>
+                    Latest: <strong>#{orders[0]?.orderId}</strong> &bull; ₹
+                    {orders[0]?.totalAmount?.toLocaleString('en-IN')} (
+                    {orders[0]?.status || 'Confirmed'})
+                  </div>
+                  <button
+                    onClick={() => {
+                      onClose();
+                      if (onOpenOrders) onOpenOrders();
+                    }}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: 'var(--md-sys-color-primary)',
+                      fontSize: '12px',
+                      fontWeight: '700',
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                      padding: 0
+                    }}
+                  >
+                    Click to view full receipt &amp; tracking &rarr;
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Logout Action */}
