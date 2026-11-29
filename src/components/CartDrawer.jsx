@@ -125,6 +125,7 @@ export default function CartDrawer({
       setTimeout(() => {
         setOrderPlaced(false);
         onClearCart();
+        onClose();
         if (onOrderCompleted) {
           onOrderCompleted({
             ...currentOrder,
@@ -132,15 +133,7 @@ export default function CartDrawer({
             paymentStatus: 'Pending (Cash on Delivery)'
           });
         }
-        showAlert(
-          'COD Order Confirmed!',
-          `Your Cash on Delivery order #${generatedOrderId} for ₹${total.toLocaleString(
-            'en-IN'
-          )} has been placed and dispatched to the boutique via Telegram! Please keep exact cash ready upon delivery.`,
-          'success',
-          () => onClose()
-        );
-      }, 1400);
+      }, 1200);
     }
   };
 
@@ -153,21 +146,14 @@ export default function CartDrawer({
       note: paymentMeta.note
     };
 
-    // Automated Telegram notification dispatched immediately upon payment confirmation
+    // Automated Telegram notification dispatched silently in background to boutique owner
     sendOrderToTelegram(completedOrder);
 
     onClearCart();
+    onClose();
     if (onOrderCompleted) {
       onOrderCompleted(completedOrder);
     }
-    showAlert(
-      'Payment Received!',
-      `Thank you! Order #${paymentMeta.orderId} for ₹${paymentMeta.amount.toLocaleString(
-        'en-IN'
-      )} has been verified and dispatched to the boutique via Telegram.`,
-      'success',
-      () => onClose()
-    );
   };
 
   const handleWhatsAppCheckout = () => {
