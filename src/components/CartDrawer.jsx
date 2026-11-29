@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import Icon from './Icon';
 import AlertDialog from './AlertDialog';
 import UpiPaymentModal from './UpiPaymentModal';
+import { sendOrderToTelegram } from '../services/telegramService';
 
 export default function CartDrawer({
   isOpen,
@@ -113,6 +114,14 @@ export default function CartDrawer({
     } else {
       // Cash on Delivery Order Flow
       setOrderPlaced(true);
+
+      // Automated Telegram notification dispatched immediately
+      sendOrderToTelegram({
+        ...currentOrder,
+        status: 'Confirmed (COD)',
+        paymentStatus: 'Pending (Cash on Delivery)'
+      });
+
       setTimeout(() => {
         setOrderPlaced(false);
         onClearCart();
@@ -127,7 +136,7 @@ export default function CartDrawer({
           'COD Order Confirmed!',
           `Your Cash on Delivery order #${generatedOrderId} for ₹${total.toLocaleString(
             'en-IN'
-          )} has been placed. Please keep exact cash ready upon delivery.`,
+          )} has been placed and dispatched to the boutique via Telegram! Please keep exact cash ready upon delivery.`,
           'success',
           () => onClose()
         );
@@ -136,21 +145,26 @@ export default function CartDrawer({
   };
 
   const handleUpiPaymentSuccess = (paymentMeta) => {
+    const completedOrder = {
+      ...activeUpiOrder,
+      status: 'Paid & Confirmed',
+      paymentStatus: 'Paid via UPI',
+      utr: paymentMeta.utr,
+      note: paymentMeta.note
+    };
+
+    // Automated Telegram notification dispatched immediately upon payment confirmation
+    sendOrderToTelegram(completedOrder);
+
     onClearCart();
     if (onOrderCompleted) {
-      onOrderCompleted({
-        ...activeUpiOrder,
-        status: 'Paid & Confirmed',
-        paymentStatus: 'Paid via UPI',
-        utr: paymentMeta.utr,
-        note: paymentMeta.note
-      });
+      onOrderCompleted(completedOrder);
     }
     showAlert(
       'Payment Received!',
       `Thank you! Order #${paymentMeta.orderId} for ₹${paymentMeta.amount.toLocaleString(
         'en-IN'
-      )} has been verified and confirmed.`,
+      )} has been verified and dispatched to the boutique via Telegram.`,
       'success',
       () => onClose()
     );
