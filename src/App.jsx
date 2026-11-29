@@ -4,6 +4,7 @@ import ProductCard from './components/ProductCard';
 import ProductModal from './components/ProductModal';
 import CartDrawer from './components/CartDrawer';
 import WishlistModal from './components/WishlistModal';
+import AuthModal from './components/AuthModal';
 import Icon from './components/Icon';
 import { PRODUCTS } from './data/products';
 
@@ -38,8 +39,86 @@ export default function App() {
   const [activeProduct, setActiveProduct] = useState(null);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isWishlistOpen, setIsWishlistOpen] = useState(false);
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [toastMessage, setToastMessage] = useState('');
+
+  // Current logged in user (persisted in localStorage)
+  const [currentUser, setCurrentUser] = useState(() => {
+    try {
+      const saved = localStorage.getItem('aura_user');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  // Persist user profile to localStorage
+  useEffect(() => {
+    try {
+      if (currentUser) {
+        localStorage.setItem('aura_user', JSON.stringify(currentUser));
+      } else {
+        localStorage.removeItem('aura_user');
+      }
+    } catch (e) {
+      console.error('Failed to sync aura_user', e);
+    }
+  }, [currentUser]);
+
+  const handleSignup = (userData) => {
+    setCurrentUser(userData);
+    // Save to users directory in localStorage
+    try {
+      const allUsers = JSON.parse(localStorage.getItem('aura_users_registry') || '{}');
+      allUsers[userData.phone] = userData;
+      localStorage.setItem('aura_users_registry', JSON.stringify(allUsers));
+    } catch (e) {
+      console.error('Failed to save to users registry', e);
+    }
+    showToast(`Welcome ${userData.name}! Customer ID: ${userData.id}`);
+  };
+
+  const handleLogin = ({ phone }) => {
+    // Look up existing user by phone from localStorage registry
+    let existingUser = null;
+    try {
+      const allUsers = JSON.parse(localStorage.getItem('aura_users_registry') || '{}');
+      if (allUsers[phone]) {
+        existingUser = allUsers[phone];
+      }
+    } catch (e) {
+      console.error('Failed to read users registry', e);
+    }
+
+    if (!existingUser) {
+      return { success: false, message: 'Number not registered. Please create a new profile.' };
+    }
+
+    setCurrentUser(existingUser);
+    showToast(`Welcome back, ${existingUser.name}!`);
+    return { success: true };
+  };
+
+  const handleLogout = () => {
+    setCurrentUser(null);
+    showToast('Logged out successfully');
+  };
+
+  const handleSaveAddress = (address) => {
+    if (currentUser) {
+      const updated = { ...currentUser, address };
+      setCurrentUser(updated);
+      try {
+        const allUsers = JSON.parse(localStorage.getItem('aura_users_registry') || '{}');
+        allUsers[currentUser.phone] = updated;
+        localStorage.setItem('aura_users_registry', JSON.stringify(allUsers));
+      } catch (e) {
+        console.error('Failed to update address in registry', e);
+      }
+      showToast('Delivery address saved successfully');
+    }
+  };
 
   // Persist cart to localStorage on change
   useEffect(() => {
@@ -147,6 +226,8 @@ export default function App() {
         onSearchChange={setSearchQuery}
         wishlistCount={wishlist.length}
         onOpenWishlist={() => setIsWishlistOpen(true)}
+        currentUser={currentUser}
+        onOpenAuth={() => setIsAuthOpen(true)}
       />
 
       {/* Catalog & Filter Section */}
@@ -414,6 +495,11 @@ export default function App() {
         cartItems={cartItems}
         onRemoveItem={handleRemoveItem}
         onClearCart={() => setCartItems([])}
+        currentUser={currentUser}
+        onOpenAuth={() => {
+          setIsCartOpen(false);
+          setIsAuthOpen(true);
+        }}
       />
 
       {/* Wishlist Modal */}
@@ -423,6 +509,17 @@ export default function App() {
         wishlist={wishlist}
         onAddToCart={handleAddToCart}
         onRemoveFromWishlist={(id) => setWishlist((prev) => prev.filter((i) => i.id !== id))}
+      />
+
+      {/* Customer Auth / Profile Modal */}
+      <AuthModal
+        isOpen={isAuthOpen}
+        onClose={() => setIsAuthOpen(false)}
+        currentUser={currentUser}
+        onLogin={handleLogin}
+        onSignup={handleSignup}
+        onLogout={handleLogout}
+        onSaveAddress={handleSaveAddress}
       />
     </div>
   );

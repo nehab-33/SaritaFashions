@@ -9,7 +9,9 @@ export default function Header({
   searchQuery,
   onSearchChange,
   wishlistCount,
-  onOpenWishlist
+  onOpenWishlist,
+  currentUser,
+  onOpenAuth
 }) {
   const categories = ['All', 'Sarees', 'Lehenga Sarees', 'Suits & Dresses'];
 
@@ -195,6 +197,33 @@ export default function Header({
 
         {/* Action Controls */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          {/* User Account / Login Button */}
+          <button
+            onClick={onOpenAuth}
+            title={currentUser ? `Profile (${currentUser.name})` : 'Sign In / Register'}
+            style={{
+              height: '40px',
+              padding: currentUser ? '0 14px' : '0 12px',
+              borderRadius: 'var(--md-shape-full)',
+              backgroundColor: currentUser
+                ? 'var(--md-sys-color-primary-container)'
+                : 'var(--md-sys-color-surface-container-high)',
+              border: 'none',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              cursor: 'pointer',
+              color: currentUser
+                ? 'var(--md-sys-color-on-primary-container)'
+                : 'var(--md-sys-color-on-surface)',
+              fontWeight: '600',
+              fontSize: '12px'
+            }}
+          >
+            <Icon name="user" size={17} />
+            <span>{currentUser ? currentUser.name.split(' ')[0] : 'Sign In'}</span>
+          </button>
+
           {/* Wishlist Button */}
           <button
             onClick={onOpenWishlist}

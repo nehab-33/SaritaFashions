@@ -1,13 +1,57 @@
 import React, { useState } from 'react';
 import Icon from './Icon';
+import AlertDialog from './AlertDialog';
 
-export default function CartDrawer({ isOpen, onClose, cartItems, onRemoveItem, onClearCart }) {
+export default function CartDrawer({
+  isOpen,
+  onClose,
+  cartItems,
+  onRemoveItem,
+  onClearCart,
+  currentUser,
+  onOpenAuth
+}) {
   if (!isOpen) return null;
 
-  const [deliveryPincode, setDeliveryPincode] = useState('');
-  const [customerPhone, setCustomerPhone] = useState('');
-  const [customerName, setCustomerName] = useState('');
+  const [deliveryPincode, setDeliveryPincode] = useState(currentUser?.address?.pincode || '');
+  const [customerPhone, setCustomerPhone] = useState(currentUser?.phone || '');
+  const [customerName, setCustomerName] = useState(currentUser?.name || '');
+  const [addressLine, setAddressLine] = useState(currentUser?.address?.addressLine || '');
   const [orderPlaced, setOrderPlaced] = useState(false);
+
+  // Themed Alert state
+  const [alertConfig, setAlertConfig] = useState({
+    isOpen: false,
+    title: '',
+    message: '',
+    type: 'info',
+    onConfirm: () => setAlertConfig((prev) => ({ ...prev, isOpen: false }))
+  });
+
+  const showAlert = (title, message, type = 'info', onConfirm = null) => {
+    setAlertConfig({
+      isOpen: true,
+      title,
+      message,
+      type,
+      onConfirm: () => {
+        setAlertConfig((prev) => ({ ...prev, isOpen: false }));
+        if (onConfirm) onConfirm();
+      }
+    });
+  };
+
+  // Sync with currentUser whenever they log in or change profile
+  React.useEffect(() => {
+    if (currentUser) {
+      if (currentUser.name) setCustomerName(currentUser.name);
+      if (currentUser.phone) setCustomerPhone(currentUser.phone);
+      if (currentUser.address) {
+        setAddressLine(currentUser.address.addressLine || '');
+        setDeliveryPincode(currentUser.address.pincode || '');
+      }
+    }
+  }, [currentUser]);
 
   const subtotal = cartItems.reduce((acc, item) => acc + item.price, 0);
   const shipping = subtotal >= 3000 || subtotal === 0 ? 0 : 150;
@@ -26,18 +70,24 @@ export default function CartDrawer({ isOpen, onClose, cartItems, onRemoveItem, o
 
   const handleDirectCheckout = () => {
     if (!customerName || !customerPhone) {
-      alert('Please enter your Name and Phone Number to complete simulated checkout.');
+      showAlert(
+        'Missing Details',
+        'Please enter your Full Name and Phone Number to proceed with checkout.',
+        'warning'
+      );
       return;
     }
     setOrderPlaced(true);
     setTimeout(() => {
       onClearCart();
       setOrderPlaced(false);
-      onClose();
-      alert(
-        'Demo Order Placed Successfully! Your client will receive instant SMS & WhatsApp notification.'
+      showAlert(
+        'Order Received!',
+        'Thank you! Your simulated boutique order has been placed. You will receive an instant dispatch update.',
+        'success',
+        () => onClose()
       );
-    }, 2200);
+    }, 1800);
   };
 
   return (
@@ -193,13 +243,75 @@ export default function CartDrawer({ isOpen, onClose, cartItems, onRemoveItem, o
               backgroundColor: 'var(--md-sys-color-surface-container-lowest)'
             }}
           >
-            {/* Quick Customer Details Input */}
+            {/* Quick Customer Details Input or Profile badge */}
+            {currentUser ? (
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '8px 12px',
+                  backgroundColor: 'var(--md-sys-color-primary-container)',
+                  color: 'var(--md-sys-color-on-primary-container)',
+                  borderRadius: 'var(--md-shape-sm)',
+                  fontSize: '11px',
+                  fontWeight: '600',
+                  marginBottom: '10px'
+                }}
+              >
+                <span>
+                  Logged in as <strong>{currentUser.name}</strong> ({currentUser.id})
+                </span>
+                <button
+                  onClick={onOpenAuth}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: 'var(--md-sys-color-primary)',
+                    fontWeight: '700',
+                    cursor: 'pointer',
+                    fontSize: '11px'
+                  }}
+                >
+                  Manage Address
+                </button>
+              </div>
+            ) : (
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '6px 10px',
+                  backgroundColor: 'var(--md-sys-color-surface-container-high)',
+                  borderRadius: 'var(--md-shape-sm)',
+                  fontSize: '11px',
+                  marginBottom: '10px'
+                }}
+              >
+                <span>Have an account?</span>
+                <button
+                  onClick={onOpenAuth}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: 'var(--md-sys-color-primary)',
+                    fontWeight: '700',
+                    cursor: 'pointer',
+                    fontSize: '11px'
+                  }}
+                >
+                  Sign In for 1-Click Fill
+                </button>
+              </div>
+            )}
+
             <div
               style={{
                 display: 'grid',
                 gridTemplateColumns: '1fr 1fr',
                 gap: '8px',
-                marginBottom: '12px'
+                marginBottom: '8px'
               }}
             >
               <input
@@ -216,9 +328,42 @@ export default function CartDrawer({ isOpen, onClose, cartItems, onRemoveItem, o
               />
               <input
                 type="text"
-                placeholder="Phone (for WhatsApp updates) *"
+                placeholder="Phone (for WhatsApp) *"
                 value={customerPhone}
                 onChange={(e) => setCustomerPhone(e.target.value)}
+                style={{
+                  padding: '8px 12px',
+                  borderRadius: 'var(--md-shape-sm)',
+                  border: '1px solid var(--md-sys-color-outline-variant)',
+                  fontSize: '12px'
+                }}
+              />
+            </div>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '2fr 1fr',
+                gap: '8px',
+                marginBottom: '12px'
+              }}
+            >
+              <input
+                type="text"
+                placeholder="Delivery Address *"
+                value={addressLine}
+                onChange={(e) => setAddressLine(e.target.value)}
+                style={{
+                  padding: '8px 12px',
+                  borderRadius: 'var(--md-shape-sm)',
+                  border: '1px solid var(--md-sys-color-outline-variant)',
+                  fontSize: '12px'
+                }}
+              />
+              <input
+                type="text"
+                placeholder="Pincode *"
+                value={deliveryPincode}
+                onChange={(e) => setDeliveryPincode(e.target.value)}
                 style={{
                   padding: '8px 12px',
                   borderRadius: 'var(--md-shape-sm)',
@@ -318,6 +463,15 @@ export default function CartDrawer({ isOpen, onClose, cartItems, onRemoveItem, o
           </div>
         )}
       </div>
+
+      {/* Themed Alert Dialog */}
+      <AlertDialog
+        isOpen={alertConfig.isOpen}
+        title={alertConfig.title}
+        message={alertConfig.message}
+        type={alertConfig.type}
+        onConfirm={alertConfig.onConfirm}
+      />
     </div>
   );
 }
