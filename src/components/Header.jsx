@@ -5,7 +5,6 @@ export default function Header({
   cartCount,
   onOpenCart,
   onCategorySelect,
-  activeCategory,
   searchQuery,
   onSearchChange,
   wishlistCount,
@@ -13,8 +12,6 @@ export default function Header({
   currentUser,
   onOpenAuth
 }) {
-  const categories = ['All', 'Sarees', 'Lehenga Sarees', 'Suits & Dresses'];
-
   return (
     <header
       style={{
@@ -57,21 +54,21 @@ export default function Header({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: '16px'
+          gap: '20px'
         }}
       >
         {/* Brand Logo */}
         <div
           onClick={() => {
-            onCategorySelect('All');
+            if (onCategorySelect) onCategorySelect('All');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
           style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '10px' }}
         >
           <div
             style={{
-              width: '36px',
-              height: '36px',
+              width: '38px',
+              height: '38px',
               borderRadius: 'var(--md-shape-full)',
               backgroundColor: 'var(--md-sys-color-primary)',
               color: 'var(--md-sys-color-on-primary)',
@@ -80,7 +77,7 @@ export default function Header({
               justifyContent: 'center'
             }}
           >
-            <Icon name="lotus" size={18} color="#ffffff" />
+            <Icon name="lotus" size={19} color="#ffffff" />
           </div>
           <div>
             <h1
@@ -115,19 +112,19 @@ export default function Header({
         <div
           style={{
             flex: '1',
-            maxWidth: '380px',
+            maxWidth: '520px',
             display: 'flex',
             alignItems: 'center',
             backgroundColor: 'var(--md-sys-color-surface-container-high)',
             borderRadius: 'var(--md-shape-full)',
-            padding: '6px 14px',
+            padding: '8px 16px',
             border: '1px solid var(--md-sys-color-outline-variant)'
           }}
         >
           <Icon name="search" size={16} color="var(--md-sys-color-outline)" />
           <input
             type="text"
-            placeholder="Search saree, silk, color or craft..."
+            placeholder="Search sarees, lehengas, silk, zari, chikankari..."
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             style={{
@@ -135,7 +132,7 @@ export default function Header({
               background: 'transparent',
               outline: 'none',
               fontSize: '13px',
-              paddingLeft: '8px',
+              paddingLeft: '10px',
               width: '100%',
               color: 'var(--md-sys-color-on-surface)'
             }}
@@ -155,45 +152,6 @@ export default function Header({
             </button>
           )}
         </div>
-
-        {/* Category Pills */}
-        <nav
-          style={{ display: 'flex', gap: '6px', alignItems: 'center' }}
-          className="nav-categories"
-        >
-          {categories.map((cat) => {
-            const isActive = activeCategory === cat;
-            return (
-              <button
-                key={cat}
-                onClick={() => onCategorySelect(cat)}
-                style={{
-                  padding: '7px 15px',
-                  borderRadius: 'var(--md-shape-full)',
-                  border: isActive ? 'none' : '1px solid var(--md-sys-color-outline-variant)',
-                  backgroundColor: isActive
-                    ? 'var(--md-sys-color-primary-container)'
-                    : 'transparent',
-                  color: isActive
-                    ? 'var(--md-sys-color-on-primary-container)'
-                    : 'var(--md-sys-color-on-surface)',
-                  fontSize: '13px',
-                  fontWeight: isActive ? 600 : 500,
-                  cursor: 'pointer',
-                  transition: 'all 0.2s ease',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px'
-                }}
-              >
-                {isActive && (
-                  <Icon name="check" size={14} color="var(--md-sys-color-on-primary-container)" />
-                )}
-                {cat}
-              </button>
-            );
-          })}
-        </nav>
 
         {/* Action Controls */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>

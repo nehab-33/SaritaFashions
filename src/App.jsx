@@ -12,7 +12,6 @@ import { PRODUCTS } from './data/products';
 
 export default function App() {
   const [selectedCategory, setSelectedCategory] = useState('All');
-  const [selectedCraft, setSelectedCraft] = useState('All');
 
   // Enforce tab title on every load/render
   useEffect(() => {
@@ -167,13 +166,7 @@ export default function App() {
     }
   }, [wishlist]);
 
-  const crafts = [
-    'All',
-    'Handloom Kadhwa Zari',
-    'Kalamkari Hand Painted',
-    'Zardozi Embroidery',
-    'Lucknowi Hand Chikankari'
-  ];
+  const categories = ['All', 'Sarees', 'Lehenga Sarees', 'Suits & Dresses'];
 
   // Toast notification helper
   const showToast = (msg) => {
@@ -195,7 +188,6 @@ export default function App() {
   // Filtering products
   const filteredProducts = PRODUCTS.filter((item) => {
     const matchesCategory = selectedCategory === 'All' || item.category === selectedCategory;
-    const matchesCraft = selectedCraft === 'All' || item.craft === selectedCraft;
     const query = searchQuery.toLowerCase().trim();
     const matchesSearch =
       !query ||
@@ -203,7 +195,7 @@ export default function App() {
       item.fabric.toLowerCase().includes(query) ||
       item.color.toLowerCase().includes(query) ||
       item.craft.toLowerCase().includes(query);
-    return matchesCategory && matchesCraft && matchesSearch;
+    return matchesCategory && matchesSearch;
   });
 
   const handleAddToCart = (product) => {
@@ -270,72 +262,97 @@ export default function App() {
           width: '100%'
         }}
       >
-        {/* Craft / Weave Filter Chips */}
+        {/* Category Pills Navigation (Option A: Clean sub-header row) */}
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: '8px',
-            marginBottom: '20px',
-            overflowX: 'auto',
-            paddingBottom: '4px'
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '16px',
+            marginBottom: '24px',
+            paddingBottom: '16px',
+            borderBottom: '1px solid var(--md-sys-color-outline-variant)'
           }}
         >
-          <span
+          {/* Main Category Tabs */}
+          <div
             style={{
-              fontSize: '12px',
-              fontWeight: '700',
-              color: 'var(--md-sys-color-outline)',
-              whiteSpace: 'nowrap'
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              overflowX: 'auto',
+              paddingBottom: '2px',
+              maxWidth: '100%'
             }}
           >
-            Filter by Craft:
-          </span>
-          {crafts.map((c) => {
-            const isCraftActive = selectedCraft === c;
-            return (
-              <button
-                key={c}
-                onClick={() => setSelectedCraft(c)}
-                style={{
-                  padding: '5px 14px',
-                  borderRadius: 'var(--md-shape-full)',
-                  border: isCraftActive ? 'none' : '1px solid var(--md-sys-color-outline-variant)',
-                  backgroundColor: isCraftActive
-                    ? 'var(--md-sys-color-secondary-container)'
-                    : 'transparent',
-                  color: isCraftActive
-                    ? 'var(--md-sys-color-on-secondary-container)'
-                    : 'var(--md-sys-color-on-surface-variant)',
-                  fontSize: '12px',
-                  fontWeight: isCraftActive ? '600' : '400',
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap'
-                }}
-              >
-                {c}
-              </button>
-            );
-          })}
+            {categories.map((cat) => {
+              const isActive = selectedCategory === cat;
+              return (
+                <button
+                  key={cat}
+                  onClick={() => setSelectedCategory(cat)}
+                  style={{
+                    padding: '8px 18px',
+                    borderRadius: 'var(--md-shape-full)',
+                    border: isActive ? 'none' : '1px solid var(--md-sys-color-outline-variant)',
+                    backgroundColor: isActive
+                      ? 'var(--md-sys-color-primary)'
+                      : 'var(--md-sys-color-surface-container-high)',
+                    color: isActive ? '#ffffff' : 'var(--md-sys-color-on-surface)',
+                    fontSize: '13px',
+                    fontWeight: isActive ? '600' : '500',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s ease',
+                    whiteSpace: 'nowrap',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    boxShadow: isActive ? 'var(--md-elevation-1)' : 'none'
+                  }}
+                >
+                  {isActive && <Icon name="check" size={14} color="#ffffff" />}
+                  {cat === 'All' ? 'All Collection' : cat}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Results Counter / Active Search Indicator */}
+          <div style={{ fontSize: '13px', color: 'var(--md-sys-color-outline)' }}>
+            Showing <strong>{filteredProducts.length}</strong> pieces{' '}
+            {searchQuery && (
+              <span>
+                matching "<strong>{searchQuery}</strong>"{' '}
+                <button
+                  onClick={() => setSearchQuery('')}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: 'var(--md-sys-color-primary)',
+                    cursor: 'pointer',
+                    fontWeight: '600',
+                    fontSize: '12px',
+                    padding: 0,
+                    marginLeft: '4px'
+                  }}
+                >
+                  (Clear)
+                </button>
+              </span>
+            )}
+          </div>
         </div>
 
         {/* Section Header */}
         <div
           style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
             marginBottom: '20px'
           }}
         >
-          <div>
-            <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '24px', fontWeight: '700' }}>
-              {selectedCategory === 'All' ? 'Curated Festive & Bridal Edit' : selectedCategory}
-            </h2>
-            <p style={{ fontSize: '13px', color: 'var(--md-sys-color-outline)' }}>
-              Showing {filteredProducts.length} pieces {searchQuery && `matching "${searchQuery}"`}
-            </p>
-          </div>
+          <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '24px', fontWeight: '700' }}>
+            {selectedCategory === 'All' ? 'Curated Festive & Bridal Edit' : selectedCategory}
+          </h2>
         </div>
 
         {/* Product Cards Grid */}
@@ -356,12 +373,11 @@ export default function App() {
             />
             <h3 style={{ fontSize: '18px', marginTop: '12px' }}>No outfits found</h3>
             <p style={{ fontSize: '13px', color: 'var(--md-sys-color-outline)', marginTop: '4px' }}>
-              Try searching for "silk", "organza", or reset your category and craft filters.
+              Try searching for a different keyword or reset your filter.
             </p>
             <button
               onClick={() => {
                 setSelectedCategory('All');
-                setSelectedCraft('All');
                 setSearchQuery('');
               }}
               style={{
