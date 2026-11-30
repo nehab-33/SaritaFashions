@@ -156,7 +156,7 @@ export default function CartDrawer({
     }
   };
 
-  const handleWhatsAppCheckout = () => {
+  const handleWhatsAppInquiry = () => {
     if (cartItems.length === 0) return;
     const itemList = cartItems
       .map(
@@ -167,13 +167,9 @@ export default function CartDrawer({
       )
       .join('\n');
 
-    const msg = `*NEW INQUIRY / ORDER from Aura Boutique Website*\nName: ${
-      customerName || 'Customer'
-    }\nPhone: ${customerPhone || 'Not provided'}\nAddress: ${addressLine || 'Not provided'}, Pincode: ${
-      deliveryPincode || 'Check delivery'
-    }\nPayment Mode: ${paymentMethod}\n\n*Items:*\n${itemList}\n\n*Total Amount: ₹${total.toLocaleString(
+    const msg = `*STYLING & FABRIC QUERY - Aura Boutique*\nHi Stylist! I am reviewing the items in my shopping bag:\n\n${itemList}\n\n*Total Value: ₹${total.toLocaleString(
       'en-IN'
-    )}*\nPlease confirm dispatch availability.`;
+    )}*\n\nI have a question regarding fabric details / blouse sizing customization before placing my order. Could you assist me?`;
 
     window.open(`https://wa.me/919876543210?text=${encodeURIComponent(msg)}`, '_blank');
   };
@@ -667,11 +663,12 @@ export default function CartDrawer({
               </button>
 
               <button
-                onClick={handleWhatsAppCheckout}
+                onClick={handleWhatsAppInquiry}
                 style={{
-                  backgroundColor: '#25D366',
-                  color: '#ffffff',
-                  border: 'none',
+                  backgroundColor: 'transparent',
+                  color: '#075e54',
+                  border: '1px solid #c2e9d2',
+                  backgroundColor: '#e6f7ec',
                   padding: '10px',
                   borderRadius: 'var(--md-shape-full)',
                   fontWeight: '600',
@@ -683,8 +680,8 @@ export default function CartDrawer({
                   gap: '6px'
                 }}
               >
-                <Icon name="whatsapp" size={16} color="#ffffff" />
-                <span>Order Inquiry via WhatsApp</span>
+                <Icon name="whatsapp" size={16} color="#25D366" />
+                <span>Ask Stylist a Question on WhatsApp</span>
               </button>
             </div>
           </div>

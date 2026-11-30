@@ -271,30 +271,6 @@ export default function Header({
             )}
           </button>
 
-          {/* WhatsApp Direct Help */}
-          <a
-            href="https://wa.me/919876543210?text=Hello%20Aura%20Boutique,%20I%20want%20to%20inquire%20about%20your%20latest%20collection"
-            target="_blank"
-            rel="noreferrer"
-            title="Chat with Stylist on WhatsApp"
-            style={{
-              padding: '8px 14px',
-              borderRadius: 'var(--md-shape-full)',
-              backgroundColor: '#e6f7ec',
-              color: '#075e54',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              fontSize: '13px',
-              fontWeight: '600',
-              textDecoration: 'none',
-              border: '1px solid #c2e9d2'
-            }}
-          >
-            <Icon name="whatsapp" size={16} color="#25D366" />
-            <span>WhatsApp</span>
-          </a>
-
           {/* Cart Floating Pill */}
           <button
             onClick={onOpenCart}

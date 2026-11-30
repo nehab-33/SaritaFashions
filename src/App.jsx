@@ -414,63 +414,151 @@ export default function App() {
             maxWidth: '1280px',
             margin: '0 auto',
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
             gap: '32px'
           }}
         >
           <div>
-            <h3
+            <div
               style={{
-                fontFamily: 'var(--font-serif)',
-                fontSize: '20px',
-                color: 'var(--md-sys-color-primary)',
-                marginBottom: '8px'
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                marginBottom: '10px'
               }}
             >
-              AURA BOUTIQUE
-            </h3>
+              <div
+                style={{
+                  width: '28px',
+                  height: '28px',
+                  borderRadius: 'var(--md-shape-full)',
+                  backgroundColor: 'var(--md-sys-color-primary)',
+                  color: '#ffffff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}
+              >
+                <Icon name="lotus" size={14} color="#ffffff" />
+              </div>
+              <h3
+                style={{
+                  fontFamily: 'var(--font-serif)',
+                  fontSize: '20px',
+                  color: 'var(--md-sys-color-primary)',
+                  margin: 0
+                }}
+              >
+                AURA BOUTIQUE
+              </h3>
+            </div>
             <p
               style={{
                 fontSize: '13px',
                 color: 'var(--md-sys-color-on-surface-variant)',
-                lineHeight: 1.6
+                lineHeight: 1.6,
+                marginBottom: '12px'
               }}
             >
-              Celebrating Indian heritage with timeless draping, artisanal weaves, and modern
-              silhouette tailoring.
+              Celebrating Indian heritage with timeless draping, artisanal handloom weaves, and
+              bespoke silhouette tailoring.
             </p>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                fontSize: '12px',
+                color: 'var(--md-sys-color-outline)'
+              }}
+            >
+              <Icon name="shield" size={15} color="var(--md-sys-color-primary)" />
+              <span>100% Certified Authentic Weaves</span>
+            </div>
           </div>
 
           <div>
-            <h4 style={{ fontSize: '14px', fontWeight: '700', marginBottom: '10px' }}>
-              Custom Stitching
+            <h4
+              style={{
+                fontSize: '14px',
+                fontWeight: '700',
+                marginBottom: '10px',
+                color: 'var(--md-sys-color-on-surface)'
+              }}
+            >
+              Custom Stitching & Add-ons
             </h4>
             <p
               style={{
                 fontSize: '13px',
                 color: 'var(--md-sys-color-on-surface-variant)',
-                lineHeight: 1.6
+                lineHeight: 1.6,
+                marginBottom: '10px'
               }}
             >
               Every saree order can be paired with bespoke blouse tailoring, tassels, fall & pico
               edge stitching.
             </p>
+            <div style={{ fontSize: '12px', color: 'var(--md-sys-color-outline)' }}>
+              Tailored by master artisans in 2–3 business days.
+            </div>
           </div>
 
           <div>
-            <h4 style={{ fontSize: '14px', fontWeight: '700', marginBottom: '10px' }}>
-              Personal Stylist Support
+            <h4
+              style={{
+                fontSize: '14px',
+                fontWeight: '700',
+                marginBottom: '10px',
+                color: 'var(--md-sys-color-on-surface)'
+              }}
+            >
+              Contact Us & Concierge
             </h4>
             <p
               style={{
                 fontSize: '13px',
                 color: 'var(--md-sys-color-on-surface-variant)',
-                lineHeight: 1.6
+                lineHeight: 1.6,
+                marginBottom: '12px'
               }}
             >
-              Need assistance with color matching, blouse sizing, or custom bridal orders? Chat
-              directly with our stylists on WhatsApp.
+              Need assistance with blouse sizing, color matching, or bridal orders? Speak directly
+              with our boutique stylists:
             </p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <a
+                href="https://wa.me/919876543210?text=Hello%20Aura%20Boutique,%20I%20have%20a%20query%20regarding%20an%20order%20or%20collection"
+                target="_blank"
+                rel="noreferrer"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  color: '#075e54',
+                  backgroundColor: '#e6f7ec',
+                  border: '1px solid #c2e9d2',
+                  padding: '7px 14px',
+                  borderRadius: 'var(--md-shape-full)',
+                  fontSize: '12px',
+                  fontWeight: '600',
+                  textDecoration: 'none',
+                  width: 'fit-content'
+                }}
+              >
+                <Icon name="whatsapp" size={15} color="#25D366" />
+                <span>WhatsApp Stylist Concierge</span>
+              </a>
+              <div
+                style={{
+                  fontSize: '12px',
+                  color: 'var(--md-sys-color-outline)',
+                  marginTop: '2px'
+                }}
+              >
+                Mon – Sat: 10:00 AM – 8:00 PM IST
+              </div>
+            </div>
           </div>
         </div>
 
