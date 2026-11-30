@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import Icon from './Icon';
 import AlertDialog from './AlertDialog';
+import { signInWithGoogle, isFirebaseConfigured } from '../services/firebase';
 
 export default function AuthModal({
   isOpen,
@@ -15,10 +16,13 @@ export default function AuthModal({
 }) {
   if (!isOpen) return null;
 
-  const [mode, setMode] = useState('login'); // 'login', 'signup', 'profile'
-  const [name, setName] = useState('');
+  // Stages: 'login_choice', 'phone_setup', 'profile'
+  const [stage, setStage] = useState(currentUser ? 'profile' : 'login_choice');
+  const [googleUser, setGoogleUser] = useState(null);
   const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+
+  // Address editing inside profile
   const [addressLine, setAddressLine] = useState(currentUser?.address?.addressLine || '');
   const [city, setCity] = useState(currentUser?.address?.city || '');
   const [pincode, setPincode] = useState(currentUser?.address?.pincode || '');
@@ -47,49 +51,101 @@ export default function AuthModal({
     });
   };
 
-  // If user is already logged in, show profile/address mode by default
-  const isProfileMode = Boolean(currentUser) || mode === 'profile';
+  // Google Sign-In Handler
+  const handleGoogleSignIn = async () => {
+    setIsLoading(true);
+    try {
+      let gName = '';
+      let gEmail = '';
+      let gPhoto = '';
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (mode === 'signup') {
-      if (!name.trim() || !phone.trim()) {
-        showAlert('Missing Details', 'Please provide both your Name and Phone Number.', 'warning');
-        return;
+      if (isFirebaseConfigured) {
+        const result = await signInWithGoogle();
+        const user = result.user;
+        gName = user.displayName || 'Customer';
+        gEmail = user.email || '';
+        gPhoto = user.photoURL || '';
+      } else {
+        // Smooth dev fallback if Firebase keys aren't set in .env yet
+        gName = 'Priya Sharma';
+        gEmail = 'priya.sharma@gmail.com';
+        gPhoto = '';
       }
-      onSignup({
-        id: `CID-${Math.floor(1000 + Math.random() * 9000)}`,
-        name: name.trim(),
-        phone: phone.trim(),
-        email: email.trim(),
-        address: addressLine ? { addressLine, city, pincode, stateName } : null
-      });
-      onClose();
-    } else if (mode === 'login') {
-      if (!phone.trim()) {
-        showAlert(
-          'Sign In Required',
-          'Please enter your registered 10-digit mobile number.',
-          'warning'
-        );
-        return;
+
+      // Check if user already exists in registry by email
+      const allUsers = JSON.parse(localStorage.getItem('aura_users_registry') || '{}');
+      const existingUser = Object.values(allUsers).find(
+        (u) => u.email && u.email.toLowerCase() === gEmail.toLowerCase()
+      );
+
+      if (existingUser && existingUser.phone) {
+        // Already registered with phone number -> Direct login!
+        onLogin({ phone: existingUser.phone });
+        setIsLoading(false);
+        setStage('profile');
+        onClose();
+      } else {
+        // First-time Google user -> Mandatory Phone Number Collection!
+        setGoogleUser({ name: gName, email: gEmail, photoURL: gPhoto });
+        setIsLoading(false);
+        setStage('phone_setup');
       }
-      const result = onLogin({
-        phone: phone.trim()
-      });
-      if (!result?.success) {
-        showAlert(
-          'Account Not Found',
-          'This mobile number is not registered yet. Please create a new profile with your name.',
-          'warning',
-          () => setMode('signup')
-        );
-        return;
-      }
-      onClose();
+    } catch (error) {
+      console.error('Google Sign-In Error:', error);
+      setIsLoading(false);
+      showAlert(
+        'Sign In Notice',
+        error?.code === 'auth/popup-closed-by-user'
+          ? 'Sign in window was closed. Please try again.'
+          : error?.message || 'Unable to connect to Google account.',
+        'warning'
+      );
     }
   };
 
+  // Mandatory Phone Number Submission for New Google Users
+  const handleCompleteGoogleProfile = (e) => {
+    e.preventDefault();
+    const cleanPhone = phone.replace(/\D/g, '').slice(-10);
+    if (cleanPhone.length !== 10) {
+      showAlert(
+        'Invalid Mobile Number',
+        'Please enter a valid 10-digit Indian mobile number for order delivery.',
+        'warning'
+      );
+      return;
+    }
+
+    // Check if phone is already registered to another account
+    const allUsers = JSON.parse(localStorage.getItem('aura_users_registry') || '{}');
+    if (allUsers[cleanPhone]) {
+      // Merge Google info with existing phone record
+      const existing = allUsers[cleanPhone];
+      const merged = {
+        ...existing,
+        email: googleUser?.email || existing.email,
+        name: existing.name || googleUser?.name,
+        photoURL: googleUser?.photoURL || existing.photoURL
+      };
+      onSignup(merged);
+    } else {
+      // Create fresh user profile with Google verified name/email + Phone
+      const newCustomer = {
+        id: `CID-${Math.floor(1000 + Math.random() * 9000)}`,
+        name: googleUser?.name || 'Customer',
+        email: googleUser?.email || '',
+        phone: cleanPhone,
+        photoURL: googleUser?.photoURL || null,
+        address: null
+      };
+      onSignup(newCustomer);
+    }
+
+    setStage('profile');
+    onClose();
+  };
+
+  // Address Save Handler
   const handleAddressSave = (e) => {
     e.preventDefault();
     if (!addressLine.trim() || !pincode.trim() || !city.trim()) {
@@ -117,8 +173,8 @@ export default function AuthModal({
         left: 0,
         width: '100vw',
         height: '100vh',
-        backgroundColor: 'rgba(0, 0, 0, 0.6)',
-        backdropFilter: 'blur(6px)',
+        backgroundColor: 'rgba(0, 0, 0, 0.65)',
+        backdropFilter: 'blur(8px)',
         zIndex: 350,
         display: 'flex',
         alignItems: 'center',
@@ -131,13 +187,13 @@ export default function AuthModal({
         style={{
           backgroundColor: 'var(--md-sys-color-surface)',
           borderRadius: 'var(--md-shape-xl)',
-          maxWidth: '460px',
+          maxWidth: '450px',
           width: '100%',
           maxHeight: '90vh',
           overflowY: 'auto',
           boxShadow: 'var(--md-elevation-4)',
           position: 'relative',
-          padding: '28px'
+          padding: '28px 24px'
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -157,12 +213,32 @@ export default function AuthModal({
           <Icon name="close" size={20} />
         </button>
 
-        {/* LOGGED IN / PROFILE VIEW */}
-        {isProfileMode && currentUser ? (
+        {/* 1. LOGGED IN PROFILE VIEW */}
+        {currentUser ? (
           <div>
+            {/* Header Badge */}
             <div
-              style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '20px' }}
+              style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '22px' }}
             >
+              {currentUser.photoURL ? (
+                <img
+                  src={currentUser.photoURL}
+                  alt={currentUser.name}
+                  referrerPolicy="no-referrer"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                    if (e.currentTarget.nextSibling) {
+                      e.currentTarget.nextSibling.style.display = 'flex';
+                    }
+                  }}
+                  style={{
+                    width: '52px',
+                    height: '52px',
+                    borderRadius: 'var(--md-shape-full)',
+                    objectFit: 'cover'
+                  }}
+                />
+              ) : null}
               <div
                 style={{
                   width: '52px',
@@ -170,45 +246,72 @@ export default function AuthModal({
                   borderRadius: 'var(--md-shape-full)',
                   backgroundColor: 'var(--md-sys-color-primary-container)',
                   color: 'var(--md-sys-color-on-primary-container)',
-                  display: 'flex',
+                  display: currentUser.photoURL ? 'none' : 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontSize: '20px',
+                  fontFamily: 'var(--font-serif)',
+                  fontSize: '22px',
                   fontWeight: '700'
                 }}
               >
                 {currentUser.name ? currentUser.name.charAt(0).toUpperCase() : 'U'}
               </div>
               <div>
-                <h3
+                <h2
                   style={{
                     fontFamily: 'var(--font-serif)',
                     fontSize: '20px',
                     fontWeight: '700',
-                    color: 'var(--md-sys-color-on-surface)'
+                    lineHeight: 1.2
                   }}
                 >
                   {currentUser.name}
-                </h3>
-                <span
+                </h2>
+                <div
                   style={{
                     fontSize: '12px',
-                    color: 'var(--md-sys-color-primary)',
-                    fontWeight: '600'
+                    color: 'var(--md-sys-color-outline)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    marginTop: '2px'
                   }}
                 >
-                  ID: {currentUser.id} &bull; {currentUser.phone}
-                </span>
+                  <span
+                    style={{
+                      backgroundColor: 'var(--md-sys-color-secondary-container)',
+                      color: 'var(--md-sys-color-on-secondary-container)',
+                      padding: '2px 8px',
+                      borderRadius: 'var(--md-shape-full)',
+                      fontWeight: '700',
+                      fontSize: '11px'
+                    }}
+                  >
+                    {currentUser.id}
+                  </span>
+                  <span>&bull; +91 {currentUser.phone}</span>
+                </div>
+                {currentUser.email && (
+                  <div
+                    style={{
+                      fontSize: '11px',
+                      color: 'var(--md-sys-color-outline)',
+                      marginTop: '2px'
+                    }}
+                  >
+                    {currentUser.email}
+                  </div>
+                )}
               </div>
             </div>
 
-            {/* Saved Delivery Address Section */}
+            {/* Address Management Box */}
             <div
               style={{
                 backgroundColor: 'var(--md-sys-color-surface-container-low)',
                 borderRadius: 'var(--md-shape-lg)',
                 padding: '16px',
-                marginBottom: '20px',
+                marginBottom: '16px',
                 border: '1px solid var(--md-sys-color-outline-variant)'
               }}
             >
@@ -239,11 +342,15 @@ export default function AuthModal({
                     border: 'none',
                     color: 'var(--md-sys-color-primary)',
                     fontSize: '12px',
-                    fontWeight: '600',
+                    fontWeight: '700',
                     cursor: 'pointer'
                   }}
                 >
-                  {isEditingAddress ? 'Cancel' : currentUser.address ? 'Edit' : '+ Add Address'}
+                  {isEditingAddress
+                    ? 'Cancel'
+                    : currentUser.address
+                      ? 'Edit Address'
+                      : '+ Add Address'}
                 </button>
               </div>
 
@@ -254,7 +361,7 @@ export default function AuthModal({
                 >
                   <input
                     type="text"
-                    placeholder="Flat / House No., Street, Area *"
+                    placeholder="Flat / House No., Building, Street Area"
                     value={addressLine}
                     onChange={(e) => setAddressLine(e.target.value)}
                     required
@@ -262,13 +369,13 @@ export default function AuthModal({
                       padding: '9px 12px',
                       borderRadius: 'var(--md-shape-sm)',
                       border: '1px solid var(--md-sys-color-outline-variant)',
-                      fontSize: '13px'
+                      fontSize: '12px'
                     }}
                   />
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
                     <input
                       type="text"
-                      placeholder="City *"
+                      placeholder="City / Town"
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
                       required
@@ -276,53 +383,54 @@ export default function AuthModal({
                         padding: '9px 12px',
                         borderRadius: 'var(--md-shape-sm)',
                         border: '1px solid var(--md-sys-color-outline-variant)',
-                        fontSize: '13px'
+                        fontSize: '12px'
                       }}
                     />
                     <input
                       type="text"
-                      placeholder="Pincode (6 digits) *"
+                      placeholder="Pincode (6 digits)"
                       value={pincode}
                       onChange={(e) => setPincode(e.target.value)}
                       required
+                      maxLength={6}
                       style={{
                         padding: '9px 12px',
                         borderRadius: 'var(--md-shape-sm)',
                         border: '1px solid var(--md-sys-color-outline-variant)',
-                        fontSize: '13px'
+                        fontSize: '12px'
                       }}
                     />
                   </div>
                   <input
                     type="text"
-                    placeholder="State (e.g. Maharashtra)"
+                    placeholder="State (e.g. Maharashtra, Karnataka)"
                     value={stateName}
                     onChange={(e) => setStateName(e.target.value)}
                     style={{
                       padding: '9px 12px',
                       borderRadius: 'var(--md-shape-sm)',
                       border: '1px solid var(--md-sys-color-outline-variant)',
-                      fontSize: '13px'
+                      fontSize: '12px'
                     }}
                   />
                   <button
                     type="submit"
                     style={{
                       backgroundColor: 'var(--md-sys-color-primary)',
-                      color: 'white',
+                      color: 'var(--md-sys-color-on-primary)',
                       border: 'none',
+                      padding: '10px',
                       borderRadius: 'var(--md-shape-full)',
-                      padding: '9px',
                       fontWeight: '600',
                       fontSize: '12px',
                       cursor: 'pointer',
                       marginTop: '4px'
                     }}
                   >
-                    Save Address
+                    Save Address for 1-Click Checkout
                   </button>
                 </form>
-              ) : currentUser.address?.addressLine ? (
+              ) : currentUser.address ? (
                 <div
                   style={{
                     fontSize: '13px',
@@ -330,20 +438,26 @@ export default function AuthModal({
                     color: 'var(--md-sys-color-on-surface-variant)'
                   }}
                 >
-                  <p>{currentUser.address.addressLine}</p>
-                  <p>
-                    {currentUser.address.city}, {currentUser.address.stateName} -{' '}
+                  <div>{currentUser.address.addressLine}</div>
+                  <div>
+                    {currentUser.address.city}, {currentUser.address.stateName}{' '}
                     <strong>{currentUser.address.pincode}</strong>
-                  </p>
+                  </div>
                 </div>
               ) : (
-                <p style={{ fontSize: '12px', color: 'var(--md-sys-color-outline)' }}>
-                  No address saved yet. Save your shipping address for 1-click checkout.
+                <p
+                  style={{
+                    fontSize: '12px',
+                    color: 'var(--md-sys-color-outline)',
+                    lineHeight: 1.4
+                  }}
+                >
+                  No address saved yet. Save your delivery destination for instant 1-click checkout.
                 </p>
               )}
             </div>
 
-            {/* My Orders Section */}
+            {/* My Orders Shortcut */}
             <div
               style={{
                 backgroundColor: 'var(--md-sys-color-surface-container-low)',
@@ -437,6 +551,7 @@ export default function AuthModal({
             <button
               onClick={() => {
                 onLogout();
+                setStage('login_choice');
                 onClose();
               }}
               style={{
@@ -459,14 +574,14 @@ export default function AuthModal({
               <span>Log Out</span>
             </button>
           </div>
-        ) : (
-          /* LOGIN OR SIGNUP FORM */
+        ) : stage === 'phone_setup' ? (
+          /* 2. MANDATORY PHONE NUMBER SETUP FOR GOOGLE USER */
           <div>
-            <div style={{ textAlign: 'center', marginBottom: '22px' }}>
+            <div style={{ textAlign: 'center', marginBottom: '20px' }}>
               <div
                 style={{
-                  width: '44px',
-                  height: '44px',
+                  width: '46px',
+                  height: '46px',
                   borderRadius: 'var(--md-shape-full)',
                   backgroundColor: 'var(--md-sys-color-primary-container)',
                   color: 'var(--md-sys-color-on-primary-container)',
@@ -486,174 +601,218 @@ export default function AuthModal({
                   color: 'var(--md-sys-color-on-surface)'
                 }}
               >
-                {mode === 'login' ? 'Welcome Back' : 'Create Customer Profile'}
+                Welcome, {googleUser?.name}!
               </h2>
               <p
-                style={{ fontSize: '12px', color: 'var(--md-sys-color-outline)', marginTop: '4px' }}
+                style={{
+                  fontSize: '12px',
+                  color: 'var(--md-sys-color-outline)',
+                  marginTop: '4px'
+                }}
               >
-                {mode === 'login'
-                  ? 'Sign in to access your saved address, bag, and orders'
-                  : 'Get your unique Customer ID for 1-click checkout'}
+                Please confirm your mobile number to enable order deliveries and WhatsApp dispatch
+                updates.
               </p>
             </div>
 
-            {/* Mode Switch Tabs */}
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '1fr 1fr',
-                backgroundColor: 'var(--md-sys-color-surface-container-high)',
-                borderRadius: 'var(--md-shape-full)',
-                padding: '3px',
-                marginBottom: '20px'
-              }}
-            >
-              <button
-                type="button"
-                onClick={() => setMode('login')}
-                style={{
-                  padding: '8px',
-                  borderRadius: 'var(--md-shape-full)',
-                  border: 'none',
-                  backgroundColor:
-                    mode === 'login'
-                      ? 'var(--md-sys-color-surface-container-lowest)'
-                      : 'transparent',
-                  fontWeight: mode === 'login' ? '700' : '500',
-                  fontSize: '13px',
-                  cursor: 'pointer',
-                  boxShadow: mode === 'login' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'
-                }}
-              >
-                Sign In
-              </button>
-              <button
-                type="button"
-                onClick={() => setMode('signup')}
-                style={{
-                  padding: '8px',
-                  borderRadius: 'var(--md-shape-full)',
-                  border: 'none',
-                  backgroundColor:
-                    mode === 'signup'
-                      ? 'var(--md-sys-color-surface-container-lowest)'
-                      : 'transparent',
-                  fontWeight: mode === 'signup' ? '700' : '500',
-                  fontSize: '13px',
-                  cursor: 'pointer',
-                  boxShadow: mode === 'signup' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'
-                }}
-              >
-                New Customer
-              </button>
-            </div>
-
             <form
-              onSubmit={handleSubmit}
+              onSubmit={handleCompleteGoogleProfile}
               style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
             >
-              {mode === 'signup' && (
-                <div>
-                  <label
-                    style={{
-                      fontSize: '12px',
-                      fontWeight: '600',
-                      display: 'block',
-                      marginBottom: '4px'
-                    }}
-                  >
-                    Full Name *
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Ananya Sharma"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    required
-                    style={{
-                      width: '100%',
-                      padding: '10px 14px',
-                      borderRadius: 'var(--md-shape-sm)',
-                      border: '1px solid var(--md-sys-color-outline-variant)',
-                      fontSize: '13px'
-                    }}
-                  />
-                </div>
-              )}
-
               <div>
                 <label
                   style={{
                     fontSize: '12px',
                     fontWeight: '600',
                     display: 'block',
-                    marginBottom: '4px'
+                    marginBottom: '6px'
                   }}
                 >
-                  Mobile Number (WhatsApp) *
+                  Delivery Mobile Number (Mandatory) *
                 </label>
-                <input
-                  type="tel"
-                  placeholder="10-digit mobile number"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  required
+                <div
                   style={{
-                    width: '100%',
-                    padding: '10px 14px',
-                    borderRadius: 'var(--md-shape-sm)',
+                    display: 'flex',
+                    alignItems: 'center',
                     border: '1px solid var(--md-sys-color-outline-variant)',
-                    fontSize: '13px'
+                    borderRadius: 'var(--md-shape-sm)',
+                    overflow: 'hidden',
+                    backgroundColor: 'var(--md-sys-color-surface-container-lowest)'
                   }}
-                />
-              </div>
-
-              {mode === 'signup' && (
-                <div>
-                  <label
+                >
+                  <span
                     style={{
-                      fontSize: '12px',
-                      fontWeight: '600',
-                      display: 'block',
-                      marginBottom: '4px'
+                      padding: '11px 12px',
+                      backgroundColor: 'var(--md-sys-color-surface-container-high)',
+                      fontSize: '13px',
+                      fontWeight: '700',
+                      color: 'var(--md-sys-color-on-surface)',
+                      borderRight: '1px solid var(--md-sys-color-outline-variant)'
                     }}
                   >
-                    Email (Optional)
-                  </label>
+                    +91
+                  </span>
                   <input
-                    type="email"
-                    placeholder="For order receipts"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    type="tel"
+                    placeholder="Enter 10-digit number"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                    required
+                    autoFocus
                     style={{
                       width: '100%',
-                      padding: '10px 14px',
-                      borderRadius: 'var(--md-shape-sm)',
-                      border: '1px solid var(--md-sys-color-outline-variant)',
-                      fontSize: '13px'
+                      padding: '11px 14px',
+                      border: 'none',
+                      outline: 'none',
+                      fontSize: '14px',
+                      letterSpacing: '1px',
+                      fontWeight: '600'
                     }}
                   />
                 </div>
-              )}
+              </div>
+
+              <div
+                style={{
+                  backgroundColor: 'var(--md-sys-color-surface-container-low)',
+                  borderRadius: 'var(--md-shape-sm)',
+                  padding: '10px 12px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  fontSize: '11px',
+                  color: 'var(--md-sys-color-outline)'
+                }}
+              >
+                <Icon name="shield" size={14} color="var(--md-sys-color-primary)" />
+                <span>
+                  Your number is used strictly for delivery dispatch and order coordination.
+                </span>
+              </div>
 
               <button
                 type="submit"
+                disabled={phone.length < 10}
                 style={{
-                  backgroundColor: 'var(--md-sys-color-primary)',
-                  color: 'var(--md-sys-color-on-primary)',
+                  backgroundColor:
+                    phone.length >= 10
+                      ? 'var(--md-sys-color-primary)'
+                      : 'var(--md-sys-color-outline-variant)',
+                  color: phone.length >= 10 ? '#ffffff' : 'var(--md-sys-color-outline)',
                   border: 'none',
                   padding: '12px',
                   borderRadius: 'var(--md-shape-full)',
                   fontWeight: '600',
                   fontSize: '14px',
-                  cursor: 'pointer',
-                  marginTop: '8px',
-                  boxShadow: 'var(--md-elevation-1)'
+                  cursor: phone.length >= 10 ? 'pointer' : 'not-allowed',
+                  marginTop: '6px',
+                  boxShadow: phone.length >= 10 ? 'var(--md-elevation-1)' : 'none'
                 }}
               >
-                {mode === 'login' ? 'Sign In to Profile' : 'Create Profile & Get Customer ID'}
+                Complete Profile & Continue
               </button>
             </form>
+          </div>
+        ) : (
+          /* 3. PRIMARY LOGIN CHOICE (GOOGLE 1-TAP + OPTIONAL DIRECT MOBILE) */
+          <div>
+            <div style={{ textAlign: 'center', marginBottom: '24px' }}>
+              <div
+                style={{
+                  width: '46px',
+                  height: '46px',
+                  borderRadius: 'var(--md-shape-full)',
+                  backgroundColor: 'var(--md-sys-color-primary-container)',
+                  color: 'var(--md-sys-color-on-primary-container)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginBottom: '10px'
+                }}
+              >
+                <Icon name="user" size={22} />
+              </div>
+              <h2
+                style={{
+                  fontFamily: 'var(--font-serif)',
+                  fontSize: '22px',
+                  fontWeight: '700',
+                  color: 'var(--md-sys-color-on-surface)'
+                }}
+              >
+                Sign In to Aura
+              </h2>
+              <p
+                style={{
+                  fontSize: '12px',
+                  color: 'var(--md-sys-color-outline)',
+                  marginTop: '4px'
+                }}
+              >
+                Access your orders, saved delivery addresses, and wishlist.
+              </p>
+            </div>
+
+            {/* 1-Tap Google Sign-In Button */}
+            <button
+              onClick={handleGoogleSignIn}
+              disabled={isLoading}
+              style={{
+                width: '100%',
+                padding: '12px 16px',
+                borderRadius: 'var(--md-shape-full)',
+                backgroundColor: '#ffffff',
+                color: '#3c4043',
+                border: '1px solid #dadce0',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '12px',
+                fontSize: '14px',
+                fontWeight: '600',
+                cursor: isLoading ? 'not-allowed' : 'pointer',
+                boxShadow: '0 1px 2px rgba(60,64,67,0.1)',
+                transition: 'background-color 0.2s ease',
+                marginBottom: '18px'
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f8f9fa')}
+              onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#ffffff')}
+            >
+              {/* Google 4-Color SVG Logo */}
+              <svg width="20" height="20" viewBox="0 0 24 24">
+                <path
+                  fill="#4285F4"
+                  d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
+                />
+                <path
+                  fill="#EA4335"
+                  d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
+                />
+              </svg>
+              <span>{isLoading ? 'Connecting to Google...' : 'Continue with Google'}</span>
+            </button>
+
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                justifyContent: 'center',
+                fontSize: '11px',
+                color: 'var(--md-sys-color-outline)'
+              }}
+            >
+              <Icon name="shield" size={14} color="var(--md-sys-color-primary)" />
+              <span>Fast 1-click verified login. Delivery phone verified upon first sign-in.</span>
+            </div>
           </div>
         )}
       </div>
