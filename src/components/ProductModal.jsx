@@ -1,8 +1,11 @@
 import React, { useState, useRef } from 'react';
 import Icon from './Icon';
 
-export default function ProductModal({ product, onClose, onAddToCart }) {
+export default function ProductModal({ product, onClose, onAddToCart, storeSettings }) {
   if (!product) return null;
+
+  const isInStock = product.inStock !== false;
+  const waPhone = storeSettings?.whatsappPhone || '919876543210';
 
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [stitchedBlouse, setStitchedBlouse] = useState(false);
@@ -58,7 +61,7 @@ export default function ProductModal({ product, onClose, onAddToCart }) {
 
   const handleWhatsAppInquiry = () => {
     const message = `Hi Aura Stylist,\nI have a query about:\n- Item: ${product.name}\n- Price: ₹${finalPrice} (Base: ₹${product.price}${stitchedBlouse ? ' + Stitched Blouse' : ''}${fallPico ? ' + Fall & Pico' : ''})\n- Fabric: ${product.fabric}\nCould you help with blouse sizing, fabric feel, or delivery timelines?`;
-    window.open(`https://wa.me/919876543210?text=${encodeURIComponent(message)}`, '_blank');
+    window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(message)}`, '_blank');
   };
 
   return (
@@ -389,7 +392,9 @@ export default function ProductModal({ product, onClose, onAddToCart }) {
           {/* Action CTAs */}
           <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <button
+              disabled={!isInStock}
               onClick={() => {
+                if (!isInStock) return;
                 onAddToCart({
                   ...product,
                   price: finalPrice,
@@ -398,22 +403,28 @@ export default function ProductModal({ product, onClose, onAddToCart }) {
                 onClose();
               }}
               style={{
-                backgroundColor: 'var(--md-sys-color-primary)',
-                color: 'var(--md-sys-color-on-primary)',
+                backgroundColor: isInStock
+                  ? 'var(--md-sys-color-primary)'
+                  : 'var(--md-sys-color-surface-container-high)',
+                color: isInStock ? 'var(--md-sys-color-on-primary)' : 'var(--md-sys-color-outline)',
                 border: 'none',
                 padding: '12px 20px',
                 borderRadius: 'var(--md-shape-full)',
                 fontWeight: '600',
                 fontSize: '14px',
-                cursor: 'pointer',
+                cursor: isInStock ? 'pointer' : 'not-allowed',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: '8px'
               }}
             >
-              <Icon name="bag" size={18} color="var(--md-sys-color-on-primary)" />
-              <span>Add to Shopping Bag &bull; ₹{finalPrice.toLocaleString('en-IN')}</span>
+              {isInStock && <Icon name="bag" size={18} color="var(--md-sys-color-on-primary)" />}
+              <span>
+                {isInStock
+                  ? `Add to Shopping Bag • ₹${finalPrice.toLocaleString('en-IN')}`
+                  : 'Currently Sold Out'}
+              </span>
             </button>
 
             <button

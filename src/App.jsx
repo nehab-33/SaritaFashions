@@ -7,16 +7,40 @@ import WishlistModal from './components/WishlistModal';
 import AuthModal from './components/AuthModal';
 import OrderSuccessModal from './components/OrderSuccessModal';
 import OrdersDrawer from './components/OrdersDrawer';
+import AdminDashboard from './components/AdminDashboard';
 import Icon from './components/Icon';
 import { PRODUCTS } from './data/products';
 
+const DEFAULT_STORE_SETTINGS = {
+  upiId: import.meta.env.VITE_BOUTIQUE_UPI_ID || 'auraboutique@okaxis',
+  merchantName: 'Aura Boutique Couture',
+  whatsappPhone: (import.meta.env.VITE_BOUTIQUE_PHONE || '919876543210').replace(/\D/g, '')
+};
+
+const isAdminPathname = () => window.location.pathname.replace(/\/+$/, '') === '/admin';
+
 export default function App() {
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [isAdminRoute, setIsAdminRoute] = useState(isAdminPathname);
 
-  // Enforce tab title on every load/render
+  // Sync browser back/forward navigation between `/` and `/admin` and update tab title
   useEffect(() => {
-    document.title = 'AURA | Luxury Saree & Ethnic Couture';
+    const handlePopState = () => setIsAdminRoute(isAdminPathname());
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
   }, []);
+
+  useEffect(() => {
+    document.title = isAdminRoute
+      ? 'AURA Admin | Boutique Operations'
+      : 'AURA | Luxury Saree & Ethnic Couture';
+  }, [isAdminRoute]);
+
+  const navigateToStore = () => {
+    window.history.pushState({}, '', '/');
+    setIsAdminRoute(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   // Load initial cart and wishlist from browser localStorage (default to empty [])
   const [cartItems, setCartItems] = useState(() => {
@@ -46,6 +70,42 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [toastMessage, setToastMessage] = useState('');
 
+  // Dynamic Catalog Products (persisted in localStorage, controlled via Admin Dashboard)
+  const [products, setProducts] = useState(() => {
+    try {
+      const saved = localStorage.getItem('aura_products');
+      return saved ? JSON.parse(saved) : PRODUCTS;
+    } catch {
+      return PRODUCTS;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('aura_products', JSON.stringify(products));
+    } catch (e) {
+      console.error('Failed to sync products', e);
+    }
+  }, [products]);
+
+  // Dynamic Store UPI & Concierge Settings (persisted in localStorage)
+  const [storeSettings, setStoreSettings] = useState(() => {
+    try {
+      const saved = localStorage.getItem('aura_store_settings');
+      return saved ? { ...DEFAULT_STORE_SETTINGS, ...JSON.parse(saved) } : DEFAULT_STORE_SETTINGS;
+    } catch {
+      return DEFAULT_STORE_SETTINGS;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('aura_store_settings', JSON.stringify(storeSettings));
+    } catch (e) {
+      console.error('Failed to sync store settings', e);
+    }
+  }, [storeSettings]);
+
   // Orders history (persisted in localStorage)
   const [orders, setOrders] = useState(() => {
     try {
@@ -69,6 +129,28 @@ export default function App() {
   const handleOrderCompleted = (newOrder) => {
     setOrders((prev) => [newOrder, ...prev]);
     setSuccessOrder(newOrder);
+  };
+
+  // Admin: update order tracking or UPI verification
+  const handleUpdateOrder = (orderId, updates) => {
+    setOrders((prev) =>
+      prev.map((order) => (order.orderId === orderId ? { ...order, ...updates } : order))
+    );
+  };
+
+  // Admin: catalog handlers
+  const handleUpdateProduct = (productId, updates) => {
+    setProducts((prev) =>
+      prev.map((product) => (product.id === productId ? { ...product, ...updates } : product))
+    );
+  };
+
+  const handleAddProduct = (newProduct) => {
+    setProducts((prev) => [newProduct, ...prev]);
+  };
+
+  const handleResetProducts = () => {
+    setProducts(PRODUCTS);
   };
 
   // Current logged in user (persisted in localStorage)
@@ -186,7 +268,7 @@ export default function App() {
   };
 
   // Filtering products
-  const filteredProducts = PRODUCTS.filter((item) => {
+  const filteredProducts = products.filter((item) => {
     const matchesCategory = selectedCategory === 'All' || item.category === selectedCategory;
     const query = searchQuery.toLowerCase().trim();
     const matchesSearch =
@@ -209,33 +291,55 @@ export default function App() {
     showToast('Item removed from shopping bag');
   };
 
+  const toastBanner = toastMessage ? (
+    <div
+      style={{
+        position: 'fixed',
+        bottom: '24px',
+        left: '50%',
+        transform: 'translateX(-50%)',
+        backgroundColor: '#320c16',
+        color: '#ffd9de',
+        padding: '10px 20px',
+        borderRadius: 'var(--md-shape-full)',
+        fontSize: '13px',
+        fontWeight: '600',
+        boxShadow: 'var(--md-elevation-3)',
+        zIndex: 500,
+        display: 'flex',
+        alignItems: 'center',
+        gap: '8px'
+      }}
+    >
+      <Icon name="check_circle" size={18} color="#ffd9de" />
+      <span>{toastMessage}</span>
+    </div>
+  ) : null;
+
+  // Dedicated full-page Admin workspace at `/admin`
+  if (isAdminRoute) {
+    return (
+      <>
+        {toastBanner}
+        <AdminDashboard
+          onBackToStore={navigateToStore}
+          orders={orders}
+          onUpdateOrder={handleUpdateOrder}
+          products={products}
+          onUpdateProduct={handleUpdateProduct}
+          onAddProduct={handleAddProduct}
+          onResetProducts={handleResetProducts}
+          storeSettings={storeSettings}
+          onSaveStoreSettings={setStoreSettings}
+          onShowToast={showToast}
+        />
+      </>
+    );
+  }
+
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div
-          style={{
-            position: 'fixed',
-            bottom: '24px',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            backgroundColor: '#320c16',
-            color: '#ffd9de',
-            padding: '10px 20px',
-            borderRadius: 'var(--md-shape-full)',
-            fontSize: '13px',
-            fontWeight: '600',
-            boxShadow: 'var(--md-elevation-3)',
-            zIndex: 400,
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px'
-          }}
-        >
-          <Icon name="check_circle" size={18} color="#ffd9de" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
+      {toastBanner}
 
       {/* Material You Navigation Header */}
       <Header
@@ -410,6 +514,7 @@ export default function App() {
                 onAddToCart={handleAddToCart}
                 isWishlisted={wishlist.some((w) => w.id === product.id)}
                 onToggleWishlist={handleToggleWishlist}
+                storeSettings={storeSettings}
               />
             ))}
           </div>
@@ -544,7 +649,7 @@ export default function App() {
             </p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               <a
-                href="https://wa.me/919876543210?text=Hello%20Aura%20Boutique,%20I%20have%20a%20query%20regarding%20an%20order%20or%20collection"
+                href={`https://wa.me/${storeSettings.whatsappPhone || '919876543210'}?text=Hello%20Aura%20Boutique,%20I%20have%20a%20query%20regarding%20an%20order%20or%20collection`}
                 target="_blank"
                 rel="noreferrer"
                 style={{
@@ -619,6 +724,7 @@ export default function App() {
         product={activeProduct}
         onClose={() => setActiveProduct(null)}
         onAddToCart={handleAddToCart}
+        storeSettings={storeSettings}
       />
 
       {/* Shopping Bag Drawer */}
@@ -634,6 +740,7 @@ export default function App() {
           setIsAuthOpen(true);
         }}
         onOrderCompleted={handleOrderCompleted}
+        storeSettings={storeSettings}
       />
 
       {/* Wishlist Modal */}
@@ -670,6 +777,7 @@ export default function App() {
           setSuccessOrder(null);
           setIsOrdersOpen(true);
         }}
+        storeSettings={storeSettings}
       />
 
       {/* "My Orders" Tracker Drawer */}

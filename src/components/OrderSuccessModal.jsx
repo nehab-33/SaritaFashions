@@ -1,7 +1,7 @@
 import React from 'react';
 import Icon from './Icon';
 
-export default function OrderSuccessModal({ isOpen, order, onClose, onViewOrders }) {
+export default function OrderSuccessModal({ isOpen, order, onClose, onViewOrders, storeSettings }) {
   if (!isOpen || !order) return null;
 
   const handleWhatsAppShare = () => {
@@ -16,7 +16,8 @@ export default function OrderSuccessModal({ isOpen, order, onClose, onViewOrders
 
     const msg = `*ORDER RECEIPT - Aura Boutique*\nOrder ID: #${order.orderId}\nCustomer: ${order.customerName} (${order.customerId || 'GUEST'})\nPhone: ${order.customerPhone}\nDelivery Address: ${order.address}\n\n*Items Purchased:*\n${itemList}\n\n*Total Paid:* ₹${order.totalAmount.toLocaleString('en-IN')} (${order.paymentMethod})\n${order.utr ? `Ref/UTR: ${order.utr}\n` : ''}\nCould you please share the tracking dispatch update once packed?`;
 
-    window.open(`https://wa.me/919876543210?text=${encodeURIComponent(msg)}`, '_blank');
+    const waPhone = storeSettings?.whatsappPhone || '919876543210';
+    window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank');
   };
 
   return (

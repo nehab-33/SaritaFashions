@@ -1,0 +1,1839 @@
+import React, { useState } from 'react';
+import Icon from './Icon';
+import AlertDialog from './AlertDialog';
+import { TRACKING_STAGES } from '../data/orderStages';
+
+const INITIAL_NEW_PRODUCT = {
+  name: '',
+  tagline: '',
+  category: 'Sarees',
+  fabric: '',
+  craft: '',
+  color: '',
+  price: '',
+  originalPrice: '',
+  badge: 'New Arrival',
+  imageUrl: '/images/products/saree-01-main.jpg',
+  description: ''
+};
+
+const NAV_ITEMS = [
+  { id: 'overview', label: 'Overview', icon: 'dashboard' },
+  { id: 'orders', label: 'Orders & Dispatch', icon: 'package' },
+  { id: 'catalog', label: 'Catalog & Stock', icon: 'bag' },
+  { id: 'settings', label: 'UPI & Store Settings', icon: 'settings' }
+];
+
+export default function AdminDashboard({
+  onBackToStore,
+  orders = [],
+  onUpdateOrder,
+  products = [],
+  onUpdateProduct,
+  onAddProduct,
+  onResetProducts,
+  storeSettings,
+  onSaveStoreSettings,
+  onShowToast
+}) {
+  const expectedPin = (import.meta.env.VITE_ADMIN_PIN || '2026').trim();
+
+  const [isUnlocked, setIsUnlocked] = useState(() => {
+    try {
+      return sessionStorage.getItem('aura_admin_unlocked') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [pinInput, setPinInput] = useState('');
+  const [pinError, setPinError] = useState('');
+  const [activeTab, setActiveTab] = useState('overview');
+
+  // Orders workspace state
+  const [orderSearch, setOrderSearch] = useState('');
+  const [orderFilter, setOrderFilter] = useState('All');
+  const [editingOrderDrafts, setEditingOrderDrafts] = useState({});
+
+  // Catalog workspace state
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [newProduct, setNewProduct] = useState(INITIAL_NEW_PRODUCT);
+  const [editingProductId, setEditingProductId] = useState(null);
+  const [productDraft, setProductDraft] = useState({});
+
+  // Store settings draft state
+  const [settingsDraft, setSettingsDraft] = useState(storeSettings);
+
+  // Themed confirmation dialog
+  const [alertConfig, setAlertConfig] = useState({
+    isOpen: false,
+    title: '',
+    message: '',
+    type: 'info',
+    onConfirm: () => setAlertConfig((prev) => ({ ...prev, isOpen: false }))
+  });
+
+  const showAlert = (title, message, type = 'info', onConfirm = null) => {
+    setAlertConfig({
+      isOpen: true,
+      title,
+      message,
+      type,
+      onConfirm: () => {
+        setAlertConfig((prev) => ({ ...prev, isOpen: false }));
+        if (onConfirm) onConfirm();
+      }
+    });
+  };
+
+  const handleUnlock = (e) => {
+    e.preventDefault();
+    if (pinInput.trim() === expectedPin) {
+      setIsUnlocked(true);
+      setPinError('');
+      setPinInput('');
+      try {
+        sessionStorage.setItem('aura_admin_unlocked', 'true');
+      } catch {
+        // ignore storage errors
+      }
+    } else {
+      setPinError('Incorrect Admin PIN. Please try again.');
+    }
+  };
+
+  const handleLock = () => {
+    setIsUnlocked(false);
+    try {
+      sessionStorage.removeItem('aura_admin_unlocked');
+    } catch {
+      // ignore
+    }
+  };
+
+  // Aggregate KPI metrics
+  const totalRevenue = orders
+    .filter((o) => o.trackingStage !== 'Cancelled')
+    .reduce((sum, o) => sum + (Number(o.totalAmount) || 0), 0);
+  const unverifiedUpiOrders = orders.filter(
+    (o) => o.paymentMethod === 'UPI' && !o.paymentVerified && o.trackingStage !== 'Cancelled'
+  );
+  const activeOrders = orders.filter(
+    (o) => o.trackingStage !== 'Delivered' && o.trackingStage !== 'Cancelled'
+  );
+  const inStockCount = products.filter((p) => p.inStock !== false).length;
+
+  // Filtered Orders
+  const filteredOrders = orders.filter((order) => {
+    const query = orderSearch.trim().toLowerCase();
+    const matchesSearch =
+      !query ||
+      order.orderId?.toLowerCase().includes(query) ||
+      order.customerName?.toLowerCase().includes(query) ||
+      order.customerPhone?.includes(query) ||
+      order.customerId?.toLowerCase().includes(query);
+
+    if (!matchesSearch) return false;
+    if (orderFilter === 'Unverified UPI') {
+      return order.paymentMethod === 'UPI' && !order.paymentVerified;
+    }
+    if (orderFilter === 'COD') return order.paymentMethod === 'COD';
+    if (orderFilter === 'Active') {
+      return order.trackingStage !== 'Delivered' && order.trackingStage !== 'Cancelled';
+    }
+    if (orderFilter === 'Delivered') return order.trackingStage === 'Delivered';
+    if (orderFilter === 'Cancelled') return order.trackingStage === 'Cancelled';
+    return true;
+  });
+
+  const getOrderDraft = (order) =>
+    editingOrderDrafts[order.orderId] || {
+      trackingStage: order.trackingStage || 'Order Confirmed',
+      courierName: order.courierName || '',
+      trackingNumber: order.trackingNumber || ''
+    };
+
+  const updateOrderDraftField = (orderId, order, field, value) => {
+    const current = getOrderDraft(order);
+    setEditingOrderDrafts((prev) => ({
+      ...prev,
+      [orderId]: { ...current, [field]: value }
+    }));
+  };
+
+  const handleSaveOrderTracking = (order) => {
+    const draft = getOrderDraft(order);
+    onUpdateOrder(order.orderId, {
+      trackingStage: draft.trackingStage,
+      status: draft.trackingStage,
+      courierName: draft.courierName.trim(),
+      trackingNumber: draft.trackingNumber.trim(),
+      lastUpdated: new Date().toISOString()
+    });
+    if (onShowToast) {
+      onShowToast(`Tracking updated for #${order.orderId}: ${draft.trackingStage}`);
+    }
+  };
+
+  const handleTogglePaymentVerified = (order) => {
+    const nextVerified = !order.paymentVerified;
+    onUpdateOrder(order.orderId, {
+      paymentVerified: nextVerified,
+      paymentStatus: nextVerified ? 'Verified by Boutique' : 'Paid via UPI (Awaiting Check)'
+    });
+    if (onShowToast) {
+      onShowToast(
+        nextVerified
+          ? `Payment verified for #${order.orderId}`
+          : `Payment marked unverified for #${order.orderId}`
+      );
+    }
+  };
+
+  // Catalog handlers
+  const handleStartEditProduct = (product) => {
+    setEditingProductId(product.id);
+    setProductDraft({
+      price: product.price,
+      originalPrice: product.originalPrice,
+      badge: product.badge || ''
+    });
+  };
+
+  const handleSaveProductEdit = (productId) => {
+    const parsedPrice = Number(productDraft.price);
+    const parsedOriginal = Number(productDraft.originalPrice);
+    if (!parsedPrice || parsedPrice <= 0) {
+      showAlert('Invalid Price', 'Please enter a valid selling price.', 'warning');
+      return;
+    }
+    onUpdateProduct(productId, {
+      price: parsedPrice,
+      originalPrice: parsedOriginal >= parsedPrice ? parsedOriginal : parsedPrice,
+      badge: productDraft.badge.trim()
+    });
+    setEditingProductId(null);
+    if (onShowToast) onShowToast('Product pricing updated');
+  };
+
+  const handleCreateProduct = (e) => {
+    e.preventDefault();
+    const price = Number(newProduct.price);
+    const originalPrice = Number(newProduct.originalPrice) || Math.round(price * 1.25);
+
+    if (!newProduct.name.trim() || !price || price <= 0) {
+      showAlert('Missing Details', 'Please enter a product name and valid price.', 'warning');
+      return;
+    }
+
+    const created = {
+      id: `item-${Date.now().toString().slice(-4)}`,
+      name: newProduct.name.trim(),
+      tagline: newProduct.tagline.trim() || 'Handpicked boutique festive piece',
+      price,
+      originalPrice: originalPrice >= price ? originalPrice : price,
+      category: newProduct.category,
+      fabric: newProduct.fabric.trim() || 'Pure Handloom Silk',
+      craft: newProduct.craft.trim() || 'Artisanal Weave',
+      color: newProduct.color.trim() || 'Classic Rose',
+      badge: newProduct.badge.trim() || 'New Arrival',
+      rating: 5.0,
+      reviewsCount: 1,
+      images: [newProduct.imageUrl.trim() || '/images/products/saree-01-main.jpg'],
+      description:
+        newProduct.description.trim() ||
+        'Crafted with meticulous attention to drape, border detailing, and boutique finishing.',
+      blouseInfo: 'Includes matching unstitched blouse piece',
+      drapeLength: '5.5 meters + 0.8m blouse piece',
+      care: 'Dry clean only.',
+      inStock: true
+    };
+
+    onAddProduct(created);
+    setNewProduct(INITIAL_NEW_PRODUCT);
+    setShowAddForm(false);
+    if (onShowToast) onShowToast(`Added "${created.name}" to catalog`);
+  };
+
+  const handleSettingsSubmit = (e) => {
+    e.preventDefault();
+    if (!settingsDraft.upiId?.includes('@')) {
+      showAlert(
+        'Invalid UPI ID',
+        'Please enter a valid UPI VPA address (e.g. name@okaxis or name@ybl).',
+        'warning'
+      );
+      return;
+    }
+    const cleanPhone = (settingsDraft.whatsappPhone || '').replace(/\D/g, '');
+    if (cleanPhone.length < 10) {
+      showAlert(
+        'Invalid WhatsApp Number',
+        'Please enter a valid 10-digit or 12-digit WhatsApp number.',
+        'warning'
+      );
+      return;
+    }
+
+    onSaveStoreSettings({
+      upiId: settingsDraft.upiId.trim(),
+      merchantName: settingsDraft.merchantName.trim() || 'Aura Boutique Couture',
+      whatsappPhone: cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone
+    });
+    if (onShowToast) onShowToast('Boutique UPI & Contact settings saved!');
+  };
+
+  const inputStyle = {
+    width: '100%',
+    padding: '10px 12px',
+    borderRadius: 'var(--md-shape-sm)',
+    border: '1px solid var(--md-sys-color-outline-variant)',
+    fontSize: '13px',
+    backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+    color: 'var(--md-sys-color-on-surface)'
+  };
+
+  const previewUpiUri = `upi://pay?pa=${encodeURIComponent(
+    settingsDraft.upiId || 'auraboutique@okaxis'
+  )}&pn=${encodeURIComponent(
+    settingsDraft.merchantName || 'Aura Boutique Couture'
+  )}&am=100&cu=INR&tn=${encodeURIComponent('TEST-QR Aura Boutique')}`;
+
+  // FULL-PAGE PIN LOCK SCREEN
+  if (!isUnlocked) {
+    return (
+      <div
+        style={{
+          minHeight: '100vh',
+          backgroundColor: 'var(--md-sys-color-surface)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '24px'
+        }}
+      >
+        <div
+          style={{
+            width: '100%',
+            maxWidth: '420px',
+            backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+            borderRadius: 'var(--md-shape-xl)',
+            border: '1px solid var(--md-sys-color-outline-variant)',
+            padding: '36px 28px',
+            boxShadow: 'var(--md-elevation-3)',
+            textAlign: 'center'
+          }}
+        >
+          <div
+            style={{
+              width: '52px',
+              height: '52px',
+              borderRadius: 'var(--md-shape-full)',
+              backgroundColor: 'var(--md-sys-color-primary)',
+              color: '#ffffff',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginBottom: '14px'
+            }}
+          >
+            <Icon name="lotus" size={24} color="#ffffff" />
+          </div>
+
+          <h1
+            style={{
+              fontFamily: 'var(--font-serif)',
+              fontSize: '24px',
+              fontWeight: '700',
+              color: 'var(--md-sys-color-on-surface)',
+              marginBottom: '6px'
+            }}
+          >
+            AURA Admin Portal
+          </h1>
+          <p
+            style={{
+              fontSize: '13px',
+              color: 'var(--md-sys-color-outline)',
+              marginBottom: '22px',
+              lineHeight: 1.5
+            }}
+          >
+            Enter your 4-digit Boutique PIN to manage orders, verify UPI transfers, and update
+            catalog inventory.
+          </p>
+
+          <form
+            onSubmit={handleUnlock}
+            style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
+          >
+            <input
+              type="password"
+              maxLength={8}
+              placeholder="Enter Admin PIN"
+              value={pinInput}
+              onChange={(e) => {
+                setPinInput(e.target.value);
+                setPinError('');
+              }}
+              autoFocus
+              style={{
+                padding: '13px',
+                textAlign: 'center',
+                borderRadius: 'var(--md-shape-md)',
+                border: '2px solid var(--md-sys-color-primary)',
+                fontSize: '20px',
+                letterSpacing: '8px',
+                fontWeight: '700',
+                outline: 'none'
+              }}
+            />
+
+            {pinError && (
+              <div style={{ fontSize: '12px', color: '#c62828', fontWeight: '600' }}>
+                {pinError}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              style={{
+                backgroundColor: 'var(--md-sys-color-primary)',
+                color: '#ffffff',
+                border: 'none',
+                padding: '13px',
+                borderRadius: 'var(--md-shape-full)',
+                fontWeight: '600',
+                fontSize: '14px',
+                cursor: 'pointer',
+                boxShadow: 'var(--md-elevation-1)'
+              }}
+            >
+              Sign In to Admin
+            </button>
+          </form>
+
+          <div
+            style={{
+              marginTop: '18px',
+              backgroundColor: 'var(--md-sys-color-surface-container-low)',
+              padding: '10px 12px',
+              borderRadius: 'var(--md-shape-sm)',
+              fontSize: '11px',
+              color: 'var(--md-sys-color-outline)'
+            }}
+          >
+            Default demo PIN: <strong>2026</strong> (configurable via <code>VITE_ADMIN_PIN</code>)
+          </div>
+
+          <button
+            onClick={onBackToStore}
+            style={{
+              marginTop: '18px',
+              background: 'none',
+              border: 'none',
+              color: 'var(--md-sys-color-primary)',
+              fontSize: '13px',
+              fontWeight: '600',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px'
+            }}
+          >
+            <Icon name="arrow_left" size={15} color="var(--md-sys-color-primary)" />
+            <span>Back to Aura Storefront</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // FULL-PAGE AUTHENTICATED ADMIN WORKSPACE
+  const activeNavMeta = NAV_ITEMS.find((n) => n.id === activeTab);
+
+  return (
+    <div className="admin-shell">
+      {/* Persistent Left Sidebar */}
+      <aside className="admin-sidebar">
+        {/* Brand Badge */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '4px 6px' }}>
+          <div
+            style={{
+              width: '36px',
+              height: '36px',
+              borderRadius: 'var(--md-shape-full)',
+              backgroundColor: 'var(--md-sys-color-primary)',
+              color: '#ffffff',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0
+            }}
+          >
+            <Icon name="lotus" size={18} color="#ffffff" />
+          </div>
+          <div>
+            <div
+              style={{
+                fontFamily: 'var(--font-serif)',
+                fontSize: '19px',
+                fontWeight: '700',
+                color: 'var(--md-sys-color-primary)',
+                lineHeight: 1.1
+              }}
+            >
+              AURA
+            </div>
+            <div
+              style={{
+                fontSize: '10px',
+                textTransform: 'uppercase',
+                letterSpacing: '1.6px',
+                color: 'var(--md-sys-color-outline)',
+                fontWeight: '700'
+              }}
+            >
+              Boutique Admin
+            </div>
+          </div>
+        </div>
+
+        {/* Navigation Links */}
+        <nav className="admin-nav">
+          {NAV_ITEMS.map((item) => {
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => {
+                  if (item.id === 'settings') setSettingsDraft(storeSettings);
+                  setActiveTab(item.id);
+                }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '10px',
+                  padding: '11px 14px',
+                  borderRadius: 'var(--md-shape-full)',
+                  border: 'none',
+                  backgroundColor: isActive
+                    ? 'var(--md-sys-color-primary-container)'
+                    : 'transparent',
+                  color: isActive
+                    ? 'var(--md-sys-color-on-primary-container)'
+                    : 'var(--md-sys-color-on-surface-variant)',
+                  fontWeight: isActive ? '700' : '500',
+                  fontSize: '13px',
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                  textAlign: 'left',
+                  transition: 'all 0.15s ease'
+                }}
+              >
+                <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <Icon name={item.icon} size={17} />
+                  <span>{item.label}</span>
+                </span>
+                {item.id === 'orders' && orders.length > 0 && (
+                  <span
+                    style={{
+                      backgroundColor: 'var(--md-sys-color-primary)',
+                      color: '#ffffff',
+                      fontSize: '10px',
+                      fontWeight: '700',
+                      padding: '2px 7px',
+                      borderRadius: 'var(--md-shape-full)'
+                    }}
+                  >
+                    {orders.length}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Bottom Utility Actions */}
+        <div
+          style={{
+            marginTop: 'auto',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '8px',
+            paddingTop: '14px',
+            borderTop: '1px solid var(--md-sys-color-outline-variant)'
+          }}
+        >
+          <button
+            onClick={onBackToStore}
+            style={{
+              padding: '10px 14px',
+              borderRadius: 'var(--md-shape-full)',
+              border: '1px solid var(--md-sys-color-outline-variant)',
+              backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+              color: 'var(--md-sys-color-on-surface)',
+              fontSize: '12px',
+              fontWeight: '600',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '7px'
+            }}
+          >
+            <Icon name="arrow_left" size={15} />
+            <span>Back to Storefront</span>
+          </button>
+
+          <button
+            onClick={handleLock}
+            style={{
+              padding: '9px 14px',
+              borderRadius: 'var(--md-shape-full)',
+              border: 'none',
+              backgroundColor: 'transparent',
+              color: 'var(--md-sys-color-outline)',
+              fontSize: '12px',
+              fontWeight: '600',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '7px'
+            }}
+          >
+            <Icon name="lock" size={14} />
+            <span>Lock Admin</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <div className="admin-main">
+        {/* Top Bar */}
+        <header
+          style={{
+            padding: '18px 28px',
+            borderBottom: '1px solid var(--md-sys-color-outline-variant)',
+            backgroundColor: 'rgba(255, 248, 248, 0.92)',
+            backdropFilter: 'blur(12px)',
+            position: 'sticky',
+            top: 0,
+            zIndex: 20,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '12px'
+          }}
+        >
+          <div>
+            <h1
+              style={{
+                fontFamily: 'var(--font-serif)',
+                fontSize: '22px',
+                fontWeight: '700',
+                margin: 0
+              }}
+            >
+              {activeNavMeta?.label}
+            </h1>
+            <span style={{ fontSize: '12px', color: 'var(--md-sys-color-outline)' }}>
+              Aura Boutique Operations &bull; Route: <code>/admin</code>
+            </span>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <span
+              style={{
+                backgroundColor: '#e8f5e9',
+                color: '#1b5e20',
+                padding: '5px 12px',
+                borderRadius: 'var(--md-shape-full)',
+                fontSize: '11px',
+                fontWeight: '700'
+              }}
+            >
+              ● UPI Active: {storeSettings.upiId}
+            </span>
+          </div>
+        </header>
+
+        {/* Workspace Container */}
+        <main style={{ padding: '28px', maxWidth: '1180px', width: '100%' }}>
+          {/* TAB 1: OVERVIEW */}
+          {activeTab === 'overview' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+              {/* Executive Metrics Grid */}
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+                  gap: '16px'
+                }}
+              >
+                <div
+                  style={{
+                    backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+                    padding: '20px',
+                    borderRadius: 'var(--md-shape-lg)',
+                    border: '1px solid var(--md-sys-color-outline-variant)',
+                    boxShadow: 'var(--md-elevation-1)'
+                  }}
+                >
+                  <div style={{ fontSize: '12px', color: 'var(--md-sys-color-outline)' }}>
+                    Gross Order Revenue
+                  </div>
+                  <div
+                    style={{
+                      fontSize: '26px',
+                      fontWeight: '700',
+                      color: 'var(--md-sys-color-primary)',
+                      marginTop: '6px'
+                    }}
+                  >
+                    ₹{totalRevenue.toLocaleString('en-IN')}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: '11px',
+                      color: 'var(--md-sys-color-outline)',
+                      marginTop: '4px'
+                    }}
+                  >
+                    Across {orders.length} total orders
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+                    padding: '20px',
+                    borderRadius: 'var(--md-shape-lg)',
+                    border: '1px solid var(--md-sys-color-outline-variant)',
+                    boxShadow: 'var(--md-elevation-1)'
+                  }}
+                >
+                  <div style={{ fontSize: '12px', color: 'var(--md-sys-color-outline)' }}>
+                    Active Fulfillments
+                  </div>
+                  <div style={{ fontSize: '26px', fontWeight: '700', marginTop: '6px' }}>
+                    {activeOrders.length}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: '11px',
+                      color: 'var(--md-sys-color-outline)',
+                      marginTop: '4px'
+                    }}
+                  >
+                    Confirmed, stitching or in transit
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    backgroundColor:
+                      unverifiedUpiOrders.length > 0
+                        ? '#fff8e1'
+                        : 'var(--md-sys-color-surface-container-lowest)',
+                    padding: '20px',
+                    borderRadius: 'var(--md-shape-lg)',
+                    border: `1px solid ${unverifiedUpiOrders.length > 0 ? '#ffe082' : 'var(--md-sys-color-outline-variant)'}`,
+                    boxShadow: 'var(--md-elevation-1)'
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: '12px',
+                      color:
+                        unverifiedUpiOrders.length > 0 ? '#8d6e00' : 'var(--md-sys-color-outline)'
+                    }}
+                  >
+                    UPI Pending Verification
+                  </div>
+                  <div
+                    style={{
+                      fontSize: '26px',
+                      fontWeight: '700',
+                      color:
+                        unverifiedUpiOrders.length > 0
+                          ? '#e65100'
+                          : 'var(--md-sys-color-on-surface)',
+                      marginTop: '6px'
+                    }}
+                  >
+                    {unverifiedUpiOrders.length}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: '11px',
+                      color: 'var(--md-sys-color-outline)',
+                      marginTop: '4px'
+                    }}
+                  >
+                    Check bank app &amp; confirm UTR
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+                    padding: '20px',
+                    borderRadius: 'var(--md-shape-lg)',
+                    border: '1px solid var(--md-sys-color-outline-variant)',
+                    boxShadow: 'var(--md-elevation-1)'
+                  }}
+                >
+                  <div style={{ fontSize: '12px', color: 'var(--md-sys-color-outline)' }}>
+                    Live Catalog Pieces
+                  </div>
+                  <div style={{ fontSize: '26px', fontWeight: '700', marginTop: '6px' }}>
+                    {inStockCount} / {products.length}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: '11px',
+                      color: 'var(--md-sys-color-outline)',
+                      marginTop: '4px'
+                    }}
+                  >
+                    Currently in stock on storefront
+                  </div>
+                </div>
+              </div>
+
+              {/* Quick Operational Panels */}
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+                  gap: '20px'
+                }}
+              >
+                {/* Recent / Pending Orders Card */}
+                <div
+                  style={{
+                    backgroundColor: 'var(--md-sys-color-surface-container-low)',
+                    padding: '20px',
+                    borderRadius: 'var(--md-shape-lg)',
+                    border: '1px solid var(--md-sys-color-outline-variant)'
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      marginBottom: '14px'
+                    }}
+                  >
+                    <h3 style={{ fontSize: '15px', fontWeight: '700', margin: 0 }}>
+                      Recent Orders Queue
+                    </h3>
+                    <button
+                      onClick={() => setActiveTab('orders')}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        color: 'var(--md-sys-color-primary)',
+                        fontSize: '12px',
+                        fontWeight: '700',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      Manage All &rarr;
+                    </button>
+                  </div>
+
+                  {orders.length === 0 ? (
+                    <p
+                      style={{ fontSize: '13px', color: 'var(--md-sys-color-outline)', margin: 0 }}
+                    >
+                      No orders placed on this browser yet. Place a test order from the storefront
+                      bag to see live management controls here.
+                    </p>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      {orders.slice(0, 4).map((o) => (
+                        <div
+                          key={o.orderId}
+                          style={{
+                            backgroundColor: 'var(--md-sys-color-surface)',
+                            padding: '10px 12px',
+                            borderRadius: 'var(--md-shape-md)',
+                            border: '1px solid var(--md-sys-color-outline-variant)',
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            fontSize: '12px'
+                          }}
+                        >
+                          <div>
+                            <strong style={{ color: 'var(--md-sys-color-primary)' }}>
+                              #{o.orderId}
+                            </strong>{' '}
+                            &bull; {o.customerName}
+                            <div style={{ fontSize: '11px', color: 'var(--md-sys-color-outline)' }}>
+                              {o.trackingStage || 'Order Confirmed'} &bull; {o.paymentMethod}
+                            </div>
+                          </div>
+                          <strong>₹{Number(o.totalAmount).toLocaleString('en-IN')}</strong>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Store Quick Configuration Card */}
+                <div
+                  style={{
+                    backgroundColor: 'var(--md-sys-color-surface-container-low)',
+                    padding: '20px',
+                    borderRadius: 'var(--md-shape-lg)',
+                    border: '1px solid var(--md-sys-color-outline-variant)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    gap: '14px'
+                  }}
+                >
+                  <div>
+                    <h3 style={{ fontSize: '15px', fontWeight: '700', margin: '0 0 10px 0' }}>
+                      Active Store &amp; UPI Config
+                    </h3>
+                    <div
+                      style={{
+                        fontSize: '13px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '8px'
+                      }}
+                    >
+                      <div>
+                        <span style={{ color: 'var(--md-sys-color-outline)' }}>UPI VPA:</span>{' '}
+                        <strong>{storeSettings.upiId}</strong>
+                      </div>
+                      <div>
+                        <span style={{ color: 'var(--md-sys-color-outline)' }}>Merchant Name:</span>{' '}
+                        <strong>{storeSettings.merchantName}</strong>
+                      </div>
+                      <div>
+                        <span style={{ color: 'var(--md-sys-color-outline)' }}>
+                          Stylist WhatsApp:
+                        </span>{' '}
+                        <strong>+{storeSettings.whatsappPhone}</strong>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={() => {
+                      setSettingsDraft(storeSettings);
+                      setActiveTab('settings');
+                    }}
+                    style={{
+                      padding: '10px 16px',
+                      borderRadius: 'var(--md-shape-full)',
+                      border: 'none',
+                      backgroundColor: 'var(--md-sys-color-primary)',
+                      color: '#ffffff',
+                      fontSize: '12px',
+                      fontWeight: '600',
+                      cursor: 'pointer',
+                      width: 'fit-content'
+                    }}
+                  >
+                    Update UPI / Store Settings
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 2: ORDERS & DISPATCH */}
+          {activeTab === 'orders' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: '12px',
+                  alignItems: 'center',
+                  justifyContent: 'space-between'
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    backgroundColor: 'var(--md-sys-color-surface-container-high)',
+                    borderRadius: 'var(--md-shape-full)',
+                    padding: '8px 16px',
+                    flex: '1 1 260px',
+                    maxWidth: '380px'
+                  }}
+                >
+                  <Icon name="search" size={16} color="var(--md-sys-color-outline)" />
+                  <input
+                    type="text"
+                    placeholder="Search Order ID, name, phone, CID..."
+                    value={orderSearch}
+                    onChange={(e) => setOrderSearch(e.target.value)}
+                    style={{
+                      border: 'none',
+                      background: 'transparent',
+                      outline: 'none',
+                      fontSize: '13px',
+                      paddingLeft: '8px',
+                      width: '100%'
+                    }}
+                  />
+                </div>
+
+                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                  {['All', 'Unverified UPI', 'COD', 'Active', 'Delivered', 'Cancelled'].map((f) => (
+                    <button
+                      key={f}
+                      onClick={() => setOrderFilter(f)}
+                      style={{
+                        padding: '6px 14px',
+                        borderRadius: 'var(--md-shape-full)',
+                        border:
+                          orderFilter === f
+                            ? 'none'
+                            : '1px solid var(--md-sys-color-outline-variant)',
+                        backgroundColor:
+                          orderFilter === f
+                            ? 'var(--md-sys-color-primary)'
+                            : 'var(--md-sys-color-surface-container-lowest)',
+                        color:
+                          orderFilter === f ? '#ffffff' : 'var(--md-sys-color-on-surface-variant)',
+                        fontSize: '12px',
+                        fontWeight: orderFilter === f ? '600' : '500',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      {f}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {filteredOrders.length === 0 ? (
+                <div
+                  style={{
+                    textAlign: 'center',
+                    padding: '60px 20px',
+                    backgroundColor: 'var(--md-sys-color-surface-container-low)',
+                    borderRadius: 'var(--md-shape-lg)',
+                    color: 'var(--md-sys-color-outline)'
+                  }}
+                >
+                  <Icon name="package" size={44} color="var(--md-sys-color-outline)" />
+                  <h4 style={{ margin: '12px 0 4px 0', color: 'var(--md-sys-color-on-surface)' }}>
+                    No Matching Orders
+                  </h4>
+                  <p style={{ fontSize: '13px', margin: 0 }}>
+                    Customer orders placed via UPI or Cash on Delivery will appear here.
+                  </p>
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                  {filteredOrders.map((order) => {
+                    const draft = getOrderDraft(order);
+                    return (
+                      <div
+                        key={order.orderId}
+                        style={{
+                          backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+                          borderRadius: 'var(--md-shape-lg)',
+                          border: '1px solid var(--md-sys-color-outline-variant)',
+                          padding: '20px',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '14px',
+                          boxShadow: 'var(--md-elevation-1)'
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            flexWrap: 'wrap',
+                            gap: '12px',
+                            borderBottom: '1px dashed var(--md-sys-color-outline-variant)',
+                            paddingBottom: '12px'
+                          }}
+                        >
+                          <div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                              <strong
+                                style={{ fontSize: '16px', color: 'var(--md-sys-color-primary)' }}
+                              >
+                                #{order.orderId}
+                              </strong>
+                              <span
+                                style={{ fontSize: '12px', color: 'var(--md-sys-color-outline)' }}
+                              >
+                                {order.date
+                                  ? new Date(order.date).toLocaleString('en-IN', {
+                                      day: 'numeric',
+                                      month: 'short',
+                                      year: 'numeric',
+                                      hour: '2-digit',
+                                      minute: '2-digit'
+                                    })
+                                  : 'Recent'}
+                              </span>
+                            </div>
+                            <div style={{ fontSize: '13px', marginTop: '5px' }}>
+                              <strong>{order.customerName}</strong> ({order.customerId || 'GUEST'})
+                              &bull; +91 {order.customerPhone}
+                            </div>
+                            <div
+                              style={{
+                                fontSize: '12px',
+                                color: 'var(--md-sys-color-on-surface-variant)',
+                                marginTop: '3px'
+                              }}
+                            >
+                              Deliver to: {order.address}
+                            </div>
+                          </div>
+
+                          <div style={{ textAlign: 'right' }}>
+                            <div style={{ fontSize: '18px', fontWeight: '700' }}>
+                              ₹{Number(order.totalAmount).toLocaleString('en-IN')}
+                            </div>
+                            <div
+                              style={{
+                                fontSize: '12px',
+                                color: 'var(--md-sys-color-outline)',
+                                marginBottom: '8px'
+                              }}
+                            >
+                              Mode: <strong>{order.paymentMethod}</strong>
+                              {order.utr ? ` (${order.utr})` : ''}
+                            </div>
+                            {order.paymentMethod === 'UPI' && (
+                              <button
+                                onClick={() => handleTogglePaymentVerified(order)}
+                                style={{
+                                  padding: '5px 12px',
+                                  borderRadius: 'var(--md-shape-full)',
+                                  border: 'none',
+                                  backgroundColor: order.paymentVerified ? '#e8f5e9' : '#fff3e0',
+                                  color: order.paymentVerified ? '#1b5e20' : '#e65100',
+                                  fontSize: '12px',
+                                  fontWeight: '700',
+                                  cursor: 'pointer',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '5px'
+                                }}
+                              >
+                                <Icon
+                                  name={order.paymentVerified ? 'check_circle' : 'shield'}
+                                  size={14}
+                                />
+                                <span>
+                                  {order.paymentVerified ? 'UPI Verified' : 'Confirm UPI Received'}
+                                </span>
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        <div
+                          style={{
+                            fontSize: '13px',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '5px'
+                          }}
+                        >
+                          {order.items?.map((item, idx) => (
+                            <div
+                              key={idx}
+                              style={{ display: 'flex', justifyContent: 'space-between' }}
+                            >
+                              <span>
+                                &bull; {item.name}
+                                {item.addons?.stitchedBlouse ? ' (+Custom Blouse)' : ''}
+                                {item.addons?.fallPico ? ' (+Fall & Pico)' : ''}
+                              </span>
+                              <strong>₹{Number(item.price).toLocaleString('en-IN')}</strong>
+                            </div>
+                          ))}
+                          {order.note && (
+                            <div style={{ fontSize: '12px', color: 'var(--md-sys-color-outline)' }}>
+                              UPI Tracking Note: <code>{order.note}</code>
+                            </div>
+                          )}
+                        </div>
+
+                        <div
+                          style={{
+                            backgroundColor: 'var(--md-sys-color-surface-container-low)',
+                            padding: '14px',
+                            borderRadius: 'var(--md-shape-md)',
+                            border: '1px solid var(--md-sys-color-outline-variant)',
+                            display: 'grid',
+                            gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+                            gap: '12px',
+                            alignItems: 'end'
+                          }}
+                        >
+                          <div>
+                            <label
+                              style={{
+                                fontSize: '11px',
+                                fontWeight: '700',
+                                display: 'block',
+                                marginBottom: '4px'
+                              }}
+                            >
+                              Fulfillment Stage
+                            </label>
+                            <select
+                              value={draft.trackingStage}
+                              onChange={(e) =>
+                                updateOrderDraftField(
+                                  order.orderId,
+                                  order,
+                                  'trackingStage',
+                                  e.target.value
+                                )
+                              }
+                              style={inputStyle}
+                            >
+                              {TRACKING_STAGES.map((stage) => (
+                                <option key={stage} value={stage}>
+                                  {stage}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          <div>
+                            <label
+                              style={{
+                                fontSize: '11px',
+                                fontWeight: '700',
+                                display: 'block',
+                                marginBottom: '4px'
+                              }}
+                            >
+                              Courier Partner
+                            </label>
+                            <input
+                              type="text"
+                              placeholder="e.g. Delhivery, BlueDart"
+                              value={draft.courierName}
+                              onChange={(e) =>
+                                updateOrderDraftField(
+                                  order.orderId,
+                                  order,
+                                  'courierName',
+                                  e.target.value
+                                )
+                              }
+                              style={inputStyle}
+                            />
+                          </div>
+
+                          <div>
+                            <label
+                              style={{
+                                fontSize: '11px',
+                                fontWeight: '700',
+                                display: 'block',
+                                marginBottom: '4px'
+                              }}
+                            >
+                              Tracking / AWB Code
+                            </label>
+                            <input
+                              type="text"
+                              placeholder="Enter AWB number"
+                              value={draft.trackingNumber}
+                              onChange={(e) =>
+                                updateOrderDraftField(
+                                  order.orderId,
+                                  order,
+                                  'trackingNumber',
+                                  e.target.value
+                                )
+                              }
+                              style={inputStyle}
+                            />
+                          </div>
+
+                          <button
+                            onClick={() => handleSaveOrderTracking(order)}
+                            style={{
+                              backgroundColor: 'var(--md-sys-color-primary)',
+                              color: '#ffffff',
+                              border: 'none',
+                              padding: '10px 16px',
+                              borderRadius: 'var(--md-shape-full)',
+                              fontWeight: '600',
+                              fontSize: '12px',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            Save Tracking
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 3: CATALOG & STOCK */}
+          {activeTab === 'catalog' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '12px'
+                }}
+              >
+                <div>
+                  <h2 style={{ fontSize: '18px', fontWeight: '700', margin: 0 }}>
+                    Catalog &amp; Stock Control
+                  </h2>
+                  <span style={{ fontSize: '13px', color: 'var(--md-sys-color-outline)' }}>
+                    Toggle Sold Out badges, adjust pricing, or add new couture pieces.
+                  </span>
+                </div>
+
+                <div style={{ display: 'flex', gap: '10px' }}>
+                  <button
+                    onClick={() =>
+                      showAlert(
+                        'Reset Catalog?',
+                        'Restore all default curated boutique outfits and pricing?',
+                        'warning',
+                        () => {
+                          onResetProducts();
+                          if (onShowToast) onShowToast('Catalog restored to defaults');
+                        }
+                      )
+                    }
+                    style={{
+                      padding: '9px 16px',
+                      borderRadius: 'var(--md-shape-full)',
+                      border: '1px solid var(--md-sys-color-outline-variant)',
+                      backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+                      fontSize: '12px',
+                      fontWeight: '600',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '6px'
+                    }}
+                  >
+                    <Icon name="refresh" size={14} />
+                    <span>Reset Defaults</span>
+                  </button>
+
+                  <button
+                    onClick={() => setShowAddForm(!showAddForm)}
+                    style={{
+                      padding: '9px 18px',
+                      borderRadius: 'var(--md-shape-full)',
+                      border: 'none',
+                      backgroundColor: 'var(--md-sys-color-primary)',
+                      color: '#ffffff',
+                      fontSize: '12px',
+                      fontWeight: '600',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '6px'
+                    }}
+                  >
+                    <Icon name={showAddForm ? 'close' : 'add'} size={15} color="#ffffff" />
+                    <span>{showAddForm ? 'Cancel' : 'Add New Outfit'}</span>
+                  </button>
+                </div>
+              </div>
+
+              {showAddForm && (
+                <form
+                  onSubmit={handleCreateProduct}
+                  style={{
+                    backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+                    padding: '20px',
+                    borderRadius: 'var(--md-shape-lg)',
+                    border: '1px solid var(--md-sys-color-outline-variant)',
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                    gap: '12px',
+                    boxShadow: 'var(--md-elevation-1)'
+                  }}
+                >
+                  <input
+                    type="text"
+                    placeholder="Outfit Name *"
+                    value={newProduct.name}
+                    onChange={(e) => setNewProduct({ ...newProduct, name: e.target.value })}
+                    required
+                    style={inputStyle}
+                  />
+                  <select
+                    value={newProduct.category}
+                    onChange={(e) => setNewProduct({ ...newProduct, category: e.target.value })}
+                    style={inputStyle}
+                  >
+                    <option value="Sarees">Sarees</option>
+                    <option value="Lehenga Sarees">Lehenga Sarees</option>
+                    <option value="Suits & Dresses">Suits &amp; Dresses</option>
+                  </select>
+                  <input
+                    type="number"
+                    placeholder="Selling Price (₹) *"
+                    value={newProduct.price}
+                    onChange={(e) => setNewProduct({ ...newProduct, price: e.target.value })}
+                    required
+                    style={inputStyle}
+                  />
+                  <input
+                    type="number"
+                    placeholder="Original MRP (₹)"
+                    value={newProduct.originalPrice}
+                    onChange={(e) =>
+                      setNewProduct({ ...newProduct, originalPrice: e.target.value })
+                    }
+                    style={inputStyle}
+                  />
+                  <input
+                    type="text"
+                    placeholder="Fabric (e.g. Banarasi Silk)"
+                    value={newProduct.fabric}
+                    onChange={(e) => setNewProduct({ ...newProduct, fabric: e.target.value })}
+                    style={inputStyle}
+                  />
+                  <input
+                    type="text"
+                    placeholder="Craft (e.g. Zari Brocade)"
+                    value={newProduct.craft}
+                    onChange={(e) => setNewProduct({ ...newProduct, craft: e.target.value })}
+                    style={inputStyle}
+                  />
+                  <input
+                    type="text"
+                    placeholder="Tagline"
+                    value={newProduct.tagline}
+                    onChange={(e) => setNewProduct({ ...newProduct, tagline: e.target.value })}
+                    style={inputStyle}
+                  />
+                  <input
+                    type="text"
+                    placeholder="Photo URL (or /images/products/...)"
+                    value={newProduct.imageUrl}
+                    onChange={(e) => setNewProduct({ ...newProduct, imageUrl: e.target.value })}
+                    style={inputStyle}
+                  />
+                  <button
+                    type="submit"
+                    style={{
+                      gridColumn: '1 / -1',
+                      backgroundColor: 'var(--md-sys-color-primary)',
+                      color: '#ffffff',
+                      border: 'none',
+                      padding: '11px',
+                      borderRadius: 'var(--md-shape-full)',
+                      fontWeight: '600',
+                      fontSize: '13px',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    Publish Outfit to Storefront
+                  </button>
+                </form>
+              )}
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {products.map((product) => {
+                  const isEditing = editingProductId === product.id;
+                  const inStock = product.inStock !== false;
+                  return (
+                    <div
+                      key={product.id}
+                      style={{
+                        backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+                        borderRadius: 'var(--md-shape-md)',
+                        border: '1px solid var(--md-sys-color-outline-variant)',
+                        padding: '14px 18px',
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '14px'
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '14px',
+                          flex: '1 1 280px'
+                        }}
+                      >
+                        <img
+                          src={product.images?.[0]}
+                          alt={product.name}
+                          style={{
+                            width: '54px',
+                            height: '68px',
+                            objectFit: 'cover',
+                            objectPosition: 'center top',
+                            borderRadius: 'var(--md-shape-sm)'
+                          }}
+                        />
+                        <div>
+                          <div style={{ fontWeight: '700', fontSize: '15px' }}>{product.name}</div>
+                          <div style={{ fontSize: '12px', color: 'var(--md-sys-color-outline)' }}>
+                            {product.category} &bull; {product.fabric}
+                          </div>
+                          {!isEditing && (
+                            <div style={{ fontSize: '13px', marginTop: '4px' }}>
+                              <strong style={{ color: 'var(--md-sys-color-primary)' }}>
+                                ₹{Number(product.price).toLocaleString('en-IN')}
+                              </strong>{' '}
+                              <span
+                                style={{
+                                  textDecoration: 'line-through',
+                                  color: 'var(--md-sys-color-outline)',
+                                  fontSize: '12px'
+                                }}
+                              >
+                                ₹{Number(product.originalPrice).toLocaleString('en-IN')}
+                              </span>
+                              {product.badge && (
+                                <span
+                                  style={{
+                                    marginLeft: '8px',
+                                    fontSize: '10px',
+                                    backgroundColor: 'var(--md-sys-color-primary-container)',
+                                    color: 'var(--md-sys-color-on-primary-container)',
+                                    padding: '2px 8px',
+                                    borderRadius: 'var(--md-shape-full)',
+                                    fontWeight: '700'
+                                  }}
+                                >
+                                  {product.badge}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {isEditing ? (
+                        <div
+                          style={{
+                            display: 'flex',
+                            gap: '8px',
+                            flexWrap: 'wrap',
+                            alignItems: 'center'
+                          }}
+                        >
+                          <input
+                            type="number"
+                            value={productDraft.price}
+                            onChange={(e) =>
+                              setProductDraft({ ...productDraft, price: e.target.value })
+                            }
+                            placeholder="Price"
+                            style={{ ...inputStyle, width: '100px' }}
+                          />
+                          <input
+                            type="number"
+                            value={productDraft.originalPrice}
+                            onChange={(e) =>
+                              setProductDraft({
+                                ...productDraft,
+                                originalPrice: e.target.value
+                              })
+                            }
+                            placeholder="MRP"
+                            style={{ ...inputStyle, width: '100px' }}
+                          />
+                          <input
+                            type="text"
+                            value={productDraft.badge}
+                            onChange={(e) =>
+                              setProductDraft({ ...productDraft, badge: e.target.value })
+                            }
+                            placeholder="Badge"
+                            style={{ ...inputStyle, width: '120px' }}
+                          />
+                          <button
+                            onClick={() => handleSaveProductEdit(product.id)}
+                            style={{
+                              padding: '8px 16px',
+                              borderRadius: 'var(--md-shape-full)',
+                              border: 'none',
+                              backgroundColor: 'var(--md-sys-color-primary)',
+                              color: '#ffffff',
+                              fontSize: '12px',
+                              fontWeight: '600',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            Save
+                          </button>
+                          <button
+                            onClick={() => setEditingProductId(null)}
+                            style={{
+                              padding: '8px 14px',
+                              borderRadius: 'var(--md-shape-full)',
+                              border: '1px solid var(--md-sys-color-outline-variant)',
+                              backgroundColor: 'transparent',
+                              fontSize: '12px',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <button
+                            onClick={() => handleStartEditProduct(product)}
+                            style={{
+                              padding: '7px 14px',
+                              borderRadius: 'var(--md-shape-full)',
+                              border: '1px solid var(--md-sys-color-outline-variant)',
+                              backgroundColor: 'transparent',
+                              fontSize: '12px',
+                              fontWeight: '600',
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '5px'
+                            }}
+                          >
+                            <Icon name="edit" size={14} />
+                            <span>Edit Price</span>
+                          </button>
+
+                          <button
+                            onClick={() => {
+                              onUpdateProduct(product.id, { inStock: !inStock });
+                              if (onShowToast) {
+                                onShowToast(
+                                  `${product.name} marked as ${!inStock ? 'In Stock' : 'Sold Out'}`
+                                );
+                              }
+                            }}
+                            style={{
+                              padding: '7px 14px',
+                              borderRadius: 'var(--md-shape-full)',
+                              border: 'none',
+                              backgroundColor: inStock ? '#e8f5e9' : '#ffebee',
+                              color: inStock ? '#1b5e20' : '#c62828',
+                              fontSize: '12px',
+                              fontWeight: '700',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            {inStock ? '● In Stock' : '○ Sold Out'}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 4: STORE & UPI SETTINGS */}
+          {activeTab === 'settings' && (
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+                gap: '24px',
+                alignItems: 'start'
+              }}
+            >
+              <form
+                onSubmit={handleSettingsSubmit}
+                style={{
+                  backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+                  padding: '24px',
+                  borderRadius: 'var(--md-shape-lg)',
+                  border: '1px solid var(--md-sys-color-outline-variant)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '16px',
+                  boxShadow: 'var(--md-elevation-1)'
+                }}
+              >
+                <div>
+                  <h2 style={{ fontSize: '17px', fontWeight: '700', margin: '0 0 4px 0' }}>
+                    Dynamic UPI &amp; Contact Settings
+                  </h2>
+                  <p style={{ fontSize: '12px', color: 'var(--md-sys-color-outline)', margin: 0 }}>
+                    Changes here update checkout QR codes and WhatsApp stylist links immediately.
+                  </p>
+                </div>
+
+                <div>
+                  <label
+                    style={{
+                      fontSize: '12px',
+                      fontWeight: '600',
+                      display: 'block',
+                      marginBottom: '6px'
+                    }}
+                  >
+                    Boutique UPI ID (VPA) *
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. yourname@okicici or boutique@ybl"
+                    value={settingsDraft.upiId || ''}
+                    onChange={(e) => setSettingsDraft({ ...settingsDraft, upiId: e.target.value })}
+                    required
+                    style={inputStyle}
+                  />
+                </div>
+
+                <div>
+                  <label
+                    style={{
+                      fontSize: '12px',
+                      fontWeight: '600',
+                      display: 'block',
+                      marginBottom: '6px'
+                    }}
+                  >
+                    Merchant Display Name (Shown in GPay / PhonePe)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Aura Boutique Couture"
+                    value={settingsDraft.merchantName || ''}
+                    onChange={(e) =>
+                      setSettingsDraft({ ...settingsDraft, merchantName: e.target.value })
+                    }
+                    style={inputStyle}
+                  />
+                </div>
+
+                <div>
+                  <label
+                    style={{
+                      fontSize: '12px',
+                      fontWeight: '600',
+                      display: 'block',
+                      marginBottom: '6px'
+                    }}
+                  >
+                    Stylist WhatsApp Number (With 91 country code)
+                  </label>
+                  <input
+                    type="tel"
+                    placeholder="e.g. 919876543210"
+                    value={settingsDraft.whatsappPhone || ''}
+                    onChange={(e) =>
+                      setSettingsDraft({ ...settingsDraft, whatsappPhone: e.target.value })
+                    }
+                    style={inputStyle}
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  style={{
+                    backgroundColor: 'var(--md-sys-color-primary)',
+                    color: '#ffffff',
+                    border: 'none',
+                    padding: '12px 22px',
+                    borderRadius: 'var(--md-shape-full)',
+                    fontWeight: '600',
+                    fontSize: '13px',
+                    cursor: 'pointer',
+                    width: 'fit-content'
+                  }}
+                >
+                  Save Store Settings
+                </button>
+              </form>
+
+              {/* Live Test UPI QR Verification Card */}
+              <div
+                style={{
+                  backgroundColor: 'var(--md-sys-color-surface-container-low)',
+                  padding: '24px',
+                  borderRadius: 'var(--md-shape-lg)',
+                  border: '1px solid var(--md-sys-color-outline-variant)',
+                  textAlign: 'center',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: '12px'
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: '11px',
+                    fontWeight: '700',
+                    textTransform: 'uppercase',
+                    letterSpacing: '1px',
+                    color: 'var(--md-sys-color-primary)'
+                  }}
+                >
+                  Live UPI QR Preview (Test ₹100)
+                </span>
+                <div
+                  style={{
+                    backgroundColor: '#ffffff',
+                    padding: '12px',
+                    borderRadius: 'var(--md-shape-md)',
+                    border: '1px solid var(--md-sys-color-outline-variant)'
+                  }}
+                >
+                  <img
+                    src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=6&data=${encodeURIComponent(
+                      previewUpiUri
+                    )}`}
+                    alt="Live UPI QR Test"
+                    style={{ width: '170px', height: '170px', display: 'block' }}
+                  />
+                </div>
+                <div style={{ fontSize: '12px', color: 'var(--md-sys-color-on-surface-variant)' }}>
+                  Scan with GPay / PhonePe to verify payee name shows:{' '}
+                  <strong>{settingsDraft.merchantName || 'Aura Boutique Couture'}</strong>
+                </div>
+              </div>
+            </div>
+          )}
+        </main>
+      </div>
+
+      {/* Toast Notification on Admin Page */}
+      <AlertDialog
+        isOpen={alertConfig.isOpen}
+        title={alertConfig.title}
+        message={alertConfig.message}
+        type={alertConfig.type}
+        onConfirm={alertConfig.onConfirm}
+      />
+    </div>
+  );
+}

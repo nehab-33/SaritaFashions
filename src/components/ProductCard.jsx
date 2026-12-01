@@ -6,7 +6,8 @@ export default function ProductCard({
   onQuickView,
   onAddToCart,
   isWishlisted,
-  onToggleWishlist
+  onToggleWishlist,
+  storeSettings
 }) {
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
@@ -15,6 +16,9 @@ export default function ProductCard({
 
   const dragStartX = useRef(0);
   const hasDragged = useRef(false);
+
+  const isInStock = product.inStock !== false;
+  const waPhone = storeSettings?.whatsappPhone || '919876543210';
 
   const discountPercent = Math.round(
     ((product.originalPrice - product.price) / product.originalPrice) * 100
@@ -148,27 +152,48 @@ export default function ProductCard({
         </div>
 
         {/* Badge Pill */}
-        {product.badge && (
+        {!isInStock ? (
           <div
             style={{
               position: 'absolute',
               top: '12px',
               left: '12px',
-              backgroundColor: 'rgba(255, 255, 255, 0.92)',
-              backdropFilter: 'blur(8px)',
-              color: 'var(--md-sys-color-primary)',
+              backgroundColor: 'rgba(50, 12, 22, 0.88)',
+              color: '#ffffff',
               fontSize: '11px',
               fontWeight: '700',
               padding: '4px 10px',
               borderRadius: 'var(--md-shape-full)',
               letterSpacing: '0.4px',
-              boxShadow: '0 2px 4px rgba(0,0,0,0.08)',
               zIndex: 3,
               pointerEvents: 'none'
             }}
           >
-            {product.badge}
+            Sold Out
           </div>
+        ) : (
+          product.badge && (
+            <div
+              style={{
+                position: 'absolute',
+                top: '12px',
+                left: '12px',
+                backgroundColor: 'rgba(255, 255, 255, 0.92)',
+                backdropFilter: 'blur(8px)',
+                color: 'var(--md-sys-color-primary)',
+                fontSize: '11px',
+                fontWeight: '700',
+                padding: '4px 10px',
+                borderRadius: 'var(--md-shape-full)',
+                letterSpacing: '0.4px',
+                boxShadow: '0 2px 4px rgba(0,0,0,0.08)',
+                zIndex: 3,
+                pointerEvents: 'none'
+              }}
+            >
+              {product.badge}
+            </div>
+          )
         )}
 
         {/* Wishlist Heart Button */}
@@ -385,7 +410,7 @@ export default function ProductCard({
         {/* Dual Actions: Stylist Query on WhatsApp & Add to Bag */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
           <a
-            href={`https://wa.me/919876543210?text=${encodeURIComponent(`Hi Stylist, I have a query about "${product.name}" (${product.fabric}) priced at ₹${product.price}. Could you share blouse styling or drape details?`)}`}
+            href={`https://wa.me/${waPhone}?text=${encodeURIComponent(`Hi Stylist, I have a query about "${product.name}" (${product.fabric}) priced at ₹${product.price}. Could you share blouse styling or drape details?`)}`}
             target="_blank"
             rel="noreferrer"
             title="Ask Stylist on WhatsApp"
@@ -409,10 +434,15 @@ export default function ProductCard({
           </a>
 
           <button
-            onClick={() => onAddToCart(product)}
+            disabled={!isInStock}
+            onClick={() => isInStock && onAddToCart(product)}
             style={{
-              backgroundColor: 'var(--md-sys-color-primary-container)',
-              color: 'var(--md-sys-color-on-primary-container)',
+              backgroundColor: isInStock
+                ? 'var(--md-sys-color-primary-container)'
+                : 'var(--md-sys-color-surface-container-high)',
+              color: isInStock
+                ? 'var(--md-sys-color-on-primary-container)'
+                : 'var(--md-sys-color-outline)',
               border: 'none',
               borderRadius: 'var(--md-shape-full)',
               padding: '9px 10px',
@@ -422,11 +452,13 @@ export default function ProductCard({
               alignItems: 'center',
               justifyContent: 'center',
               gap: '6px',
-              cursor: 'pointer'
+              cursor: isInStock ? 'pointer' : 'not-allowed'
             }}
           >
-            <Icon name="add" size={15} color="var(--md-sys-color-on-primary-container)" />
-            <span>Add Bag</span>
+            {isInStock && (
+              <Icon name="add" size={15} color="var(--md-sys-color-on-primary-container)" />
+            )}
+            <span>{isInStock ? 'Add Bag' : 'Sold Out'}</span>
           </button>
         </div>
       </div>

@@ -12,7 +12,8 @@ export default function CartDrawer({
   onClearCart,
   currentUser,
   onOpenAuth,
-  onOrderCompleted
+  onOrderCompleted,
+  storeSettings
 }) {
   if (!isOpen) return null;
 
@@ -105,7 +106,9 @@ export default function CartDrawer({
       codFee,
       totalAmount: total,
       paymentMethod,
-      date: new Date().toISOString()
+      date: new Date().toISOString(),
+      trackingStage: 'Order Confirmed',
+      paymentVerified: false
     };
 
     if (paymentMethod === 'UPI') {
@@ -171,7 +174,8 @@ export default function CartDrawer({
       'en-IN'
     )}*\n\nI have a question regarding fabric details / blouse sizing customization before placing my order. Could you assist me?`;
 
-    window.open(`https://wa.me/919876543210?text=${encodeURIComponent(msg)}`, '_blank');
+    const waPhone = storeSettings?.whatsappPhone || '919876543210';
+    window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank');
   };
 
   return (
@@ -694,6 +698,7 @@ export default function CartDrawer({
         onClose={() => setActiveUpiOrder(null)}
         orderDetails={activeUpiOrder}
         onPaymentSuccess={handleUpiPaymentSuccess}
+        storeSettings={storeSettings}
       />
 
       {/* Themed Alert Dialog */}

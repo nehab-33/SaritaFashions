@@ -1,16 +1,23 @@
 import React, { useState } from 'react';
 import Icon from './Icon';
 
-export default function UpiPaymentModal({ isOpen, onClose, orderDetails, onPaymentSuccess }) {
+export default function UpiPaymentModal({
+  isOpen,
+  onClose,
+  orderDetails,
+  onPaymentSuccess,
+  storeSettings
+}) {
   if (!isOpen || !orderDetails) return null;
 
   const [copied, setCopied] = useState(false);
   const [utrNumber, setUtrNumber] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
 
-  // Default boutique VPA / UPI ID (can be easily replaced with her personal GPay/PhonePe ID)
-  const upiId = 'auraboutique@okaxis';
-  const merchantName = 'Aura Boutique Couture';
+  // Dynamic boutique VPA / UPI ID configurable via Boutique Admin Dashboard
+  const upiId =
+    storeSettings?.upiId || import.meta.env.VITE_BOUTIQUE_UPI_ID || 'auraboutique@okaxis';
+  const merchantName = storeSettings?.merchantName || 'Aura Boutique Couture';
   const amount = orderDetails.totalAmount;
   const orderId = orderDetails.orderId;
   const customerId = orderDetails.customerId || 'GUEST';
