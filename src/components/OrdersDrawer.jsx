@@ -1,9 +1,28 @@
-import React from 'react';
+import React, { useState } from 'react';
 import Icon from './Icon';
+import { TRACKING_STAGES } from '../data/orderStages';
 import { buildWhatsAppUrl } from '../config/storeConfig';
 
+const PROGRESS_STAGES = TRACKING_STAGES.filter((stage) => stage !== 'Cancelled');
+
+const STAGE_DESCRIPTIONS = {
+  'Order Confirmed': 'We have received your order & logged your styling specs.',
+  'Stitching & Packing': 'Master artisans are preparing & quality-checking your outfit.',
+  'Dispatched / Shipped': 'Handed over to courier partner for express transit.',
+  'Out for Delivery': 'Arriving at your doorstep today.',
+  Delivered: 'Delivered safely. Thank you for choosing Aura!'
+};
+
 export default function OrdersDrawer({ isOpen, onClose, orders = [], onShopNow, storeSettings }) {
+  const [copiedOrderId, setCopiedOrderId] = useState(null);
+
   if (!isOpen) return null;
+
+  const handleCopyAwb = (orderId, trackingNumber) => {
+    navigator.clipboard?.writeText(trackingNumber);
+    setCopiedOrderId(orderId);
+    setTimeout(() => setCopiedOrderId(null), 2200);
+  };
 
   return (
     <div
@@ -24,7 +43,7 @@ export default function OrdersDrawer({ isOpen, onClose, orders = [], onShopNow, 
       <div
         style={{
           width: '100%',
-          maxWidth: '460px',
+          maxWidth: '480px',
           height: '100%',
           backgroundColor: 'var(--md-sys-color-surface)',
           display: 'flex',
@@ -71,7 +90,7 @@ export default function OrdersDrawer({ isOpen, onClose, orders = [], onShopNow, 
             padding: '20px',
             display: 'flex',
             flexDirection: 'column',
-            gap: '16px'
+            gap: '18px'
           }}
         >
           {orders.length === 0 ? (
@@ -98,8 +117,8 @@ export default function OrdersDrawer({ isOpen, onClose, orders = [], onShopNow, 
                 No Orders Yet
               </h4>
               <p style={{ fontSize: '12px', marginTop: '6px', lineHeight: 1.5 }}>
-                When you purchase a saree or dress, your receipts and order updates will appear
-                here.
+                When you purchase a saree or dress, your live delivery timeline and receipts will
+                appear here.
               </p>
               <button
                 onClick={() => {
@@ -122,164 +141,397 @@ export default function OrdersDrawer({ isOpen, onClose, orders = [], onShopNow, 
               </button>
             </div>
           ) : (
-            orders.map((order, index) => (
-              <div
-                key={order.orderId || index}
-                style={{
-                  backgroundColor: 'var(--md-sys-color-surface-container-low)',
-                  borderRadius: 'var(--md-shape-lg)',
-                  border: '1px solid var(--md-sys-color-outline-variant)',
-                  padding: '16px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '12px'
-                }}
-              >
-                {/* Order Top Bar */}
+            orders.map((order, index) => {
+              const currentStage = order.trackingStage || 'Order Confirmed';
+              const isCancelled = currentStage === 'Cancelled';
+              const activeStageIdx = PROGRESS_STAGES.indexOf(currentStage);
+              const resolvedStageIdx = activeStageIdx === -1 ? 0 : activeStageIdx;
+
+              const helpWaUrl = buildWhatsAppUrl(
+                storeSettings?.whatsappPhone,
+                `Hi Stylist, I need assistance with my order #${order.orderId} (Customer: ${order.customerName}).`
+              );
+
+              return (
                 <div
+                  key={order.orderId || index}
                   style={{
+                    backgroundColor: 'var(--md-sys-color-surface-container-low)',
+                    borderRadius: 'var(--md-shape-lg)',
+                    border: '1px solid var(--md-sys-color-outline-variant)',
+                    padding: '16px',
                     display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    borderBottom: '1px dashed var(--md-sys-color-outline-variant)',
-                    paddingBottom: '8px'
+                    flexDirection: 'column',
+                    gap: '14px'
                   }}
                 >
-                  <div>
+                  {/* Order Top Bar */}
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'flex-start',
+                      gap: '8px',
+                      borderBottom: '1px dashed var(--md-sys-color-outline-variant)',
+                      paddingBottom: '10px'
+                    }}
+                  >
+                    <div>
+                      <span
+                        style={{
+                          fontWeight: '700',
+                          fontSize: '15px',
+                          color: 'var(--md-sys-color-primary)'
+                        }}
+                      >
+                        #{order.orderId}
+                      </span>
+                      <div
+                        style={{
+                          fontSize: '11px',
+                          color: 'var(--md-sys-color-outline)',
+                          marginTop: '2px'
+                        }}
+                      >
+                        Placed{' '}
+                        {order.date
+                          ? new Date(order.date).toLocaleDateString('en-IN', {
+                              day: 'numeric',
+                              month: 'short',
+                              year: 'numeric'
+                            })
+                          : 'Recently'}
+                      </div>
+                    </div>
+
+                    {/* Payment & Status Badges */}
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'flex-end',
+                        gap: '4px'
+                      }}
+                    >
+                      <span
+                        style={{
+                          backgroundColor: isCancelled
+                            ? '#ffebee'
+                            : currentStage === 'Delivered'
+                              ? '#e8f5e9'
+                              : 'var(--md-sys-color-primary-container)',
+                          color: isCancelled
+                            ? '#c62828'
+                            : currentStage === 'Delivered'
+                              ? '#1b5e20'
+                              : 'var(--md-sys-color-on-primary-container)',
+                          fontSize: '11px',
+                          fontWeight: '700',
+                          padding: '3px 10px',
+                          borderRadius: 'var(--md-shape-full)'
+                        }}
+                      >
+                        {currentStage}
+                      </span>
+
+                      <span
+                        style={{
+                          fontSize: '10px',
+                          fontWeight: '600',
+                          color:
+                            order.paymentMethod === 'UPI'
+                              ? order.paymentVerified
+                                ? '#1b5e20'
+                                : '#b26a00'
+                              : 'var(--md-sys-color-outline)'
+                        }}
+                      >
+                        {order.paymentMethod === 'UPI'
+                          ? order.paymentVerified
+                            ? '✓ UPI Payment Verified'
+                            : '● UPI Payment Verification Pending'
+                          : 'Cash on Delivery'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* LIVE VISUAL ORDER PROGRESS STEPPER */}
+                  {isCancelled ? (
+                    <div
+                      style={{
+                        backgroundColor: '#ffebee',
+                        border: '1px solid #ffcdd2',
+                        borderRadius: 'var(--md-shape-md)',
+                        padding: '12px',
+                        fontSize: '12px',
+                        color: '#b71c1c'
+                      }}
+                    >
+                      <strong>Order Cancelled:</strong> Please contact our concierge if you need any
+                      help with refunds or reordering.
+                    </div>
+                  ) : (
+                    <div
+                      style={{
+                        backgroundColor: 'var(--md-sys-color-surface)',
+                        borderRadius: 'var(--md-shape-md)',
+                        border: '1px solid var(--md-sys-color-outline-variant)',
+                        padding: '12px 14px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '10px'
+                      }}
+                    >
+                      <div
+                        style={{
+                          fontSize: '11px',
+                          fontWeight: '700',
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.8px',
+                          color: 'var(--md-sys-color-primary)'
+                        }}
+                      >
+                        Live Tracking Timeline
+                      </div>
+
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0px' }}>
+                        {PROGRESS_STAGES.map((stage, sIdx) => {
+                          const isCompleted = sIdx <= resolvedStageIdx;
+                          const isCurrent = sIdx === resolvedStageIdx;
+                          const isLast = sIdx === PROGRESS_STAGES.length - 1;
+                          const showDispatchHere =
+                            stage === 'Dispatched / Shipped' &&
+                            (order.courierName || order.trackingNumber);
+
+                          return (
+                            <div
+                              key={stage}
+                              style={{ display: 'flex', gap: '10px', alignItems: 'stretch' }}
+                            >
+                              {/* Step Circle & Vertical Connector Line */}
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  alignItems: 'center',
+                                  width: '18px',
+                                  flexShrink: 0
+                                }}
+                              >
+                                <div
+                                  style={{
+                                    width: isCurrent ? '18px' : '14px',
+                                    height: isCurrent ? '18px' : '14px',
+                                    borderRadius: '50%',
+                                    backgroundColor: isCompleted
+                                      ? 'var(--md-sys-color-primary)'
+                                      : 'var(--md-sys-color-surface-container-highest)',
+                                    border: isCompleted
+                                      ? 'none'
+                                      : '2px solid var(--md-sys-color-outline-variant)',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    boxShadow: isCurrent
+                                      ? '0 0 0 3px var(--md-sys-color-primary-container)'
+                                      : 'none',
+                                    marginTop: '2px',
+                                    flexShrink: 0
+                                  }}
+                                >
+                                  {isCompleted && <Icon name="check" size={10} color="#ffffff" />}
+                                </div>
+                                {!isLast && (
+                                  <div
+                                    style={{
+                                      width: '2px',
+                                      flexGrow: 1,
+                                      minHeight: '14px',
+                                      backgroundColor:
+                                        sIdx < resolvedStageIdx
+                                          ? 'var(--md-sys-color-primary)'
+                                          : 'var(--md-sys-color-outline-variant)',
+                                      margin: '3px 0'
+                                    }}
+                                  />
+                                )}
+                              </div>
+
+                              {/* Stage Text & Inline Dispatch Pill on Shipped Step */}
+                              <div
+                                style={{
+                                  flexGrow: 1,
+                                  paddingBottom: isLast ? '0px' : '10px'
+                                }}
+                              >
+                                <div
+                                  style={{
+                                    fontSize: '12px',
+                                    fontWeight: isCurrent ? '700' : isCompleted ? '600' : '400',
+                                    color: isCompleted
+                                      ? 'var(--md-sys-color-on-surface)'
+                                      : 'var(--md-sys-color-outline)'
+                                  }}
+                                >
+                                  {stage}
+                                </div>
+                                {isCurrent && (
+                                  <div
+                                    style={{
+                                      fontSize: '11px',
+                                      color: 'var(--md-sys-color-on-surface-variant)',
+                                      marginTop: '2px',
+                                      lineHeight: 1.4
+                                    }}
+                                  >
+                                    {STAGE_DESCRIPTIONS[stage]}
+                                  </div>
+                                )}
+
+                                {showDispatchHere && (
+                                  <div
+                                    style={{
+                                      marginTop: '6px',
+                                      backgroundColor: 'var(--md-sys-color-surface-container-low)',
+                                      border: '1px solid var(--md-sys-color-outline-variant)',
+                                      borderRadius: 'var(--md-shape-sm)',
+                                      padding: '7px 10px',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'space-between',
+                                      gap: '8px',
+                                      fontSize: '11px'
+                                    }}
+                                  >
+                                    <div>
+                                      <span style={{ color: 'var(--md-sys-color-outline)' }}>
+                                        Via{' '}
+                                      </span>
+                                      <strong>{order.courierName || 'Express Courier'}</strong>
+                                      {order.trackingNumber && (
+                                        <span style={{ color: 'var(--md-sys-color-outline)' }}>
+                                          {' '}
+                                          &bull; AWB:{' '}
+                                          <code style={{ color: 'var(--md-sys-color-on-surface)' }}>
+                                            {order.trackingNumber}
+                                          </code>
+                                        </span>
+                                      )}
+                                    </div>
+
+                                    {order.trackingNumber && (
+                                      <button
+                                        onClick={() =>
+                                          handleCopyAwb(order.orderId, order.trackingNumber)
+                                        }
+                                        style={{
+                                          backgroundColor: 'var(--md-sys-color-primary-container)',
+                                          color: 'var(--md-sys-color-on-primary-container)',
+                                          border: 'none',
+                                          borderRadius: 'var(--md-shape-full)',
+                                          padding: '4px 9px',
+                                          fontSize: '10px',
+                                          fontWeight: '700',
+                                          cursor: 'pointer',
+                                          flexShrink: 0
+                                        }}
+                                      >
+                                        {copiedOrderId === order.orderId ? 'Copied!' : 'Copy AWB'}
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Items in this order */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {order.items.map((item, idx) => (
+                      <div key={idx} style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                        {item.images?.[0] && (
+                          <img
+                            src={item.images[0]}
+                            alt={item.name}
+                            style={{
+                              width: '44px',
+                              height: '56px',
+                              objectFit: 'cover',
+                              objectPosition: 'center top',
+                              borderRadius: '6px',
+                              flexShrink: 0
+                            }}
+                          />
+                        )}
+                        <div style={{ flexGrow: 1, fontSize: '12px' }}>
+                          <div style={{ fontWeight: '600' }}>{item.name}</div>
+                          <div style={{ fontSize: '11px', color: 'var(--md-sys-color-outline)' }}>
+                            {item.fabric}
+                            {item.addons?.stitchedBlouse && ' • Stitched Blouse'}
+                            {item.addons?.fallPico && ' • Fall & Pico'}
+                          </div>
+                        </div>
+                        <div style={{ fontWeight: '700', fontSize: '13px', whiteSpace: 'nowrap' }}>
+                          ₹{item.price.toLocaleString('en-IN')}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Bottom Total & Address Summary */}
+                  <div
+                    style={{
+                      borderTop: '1px dashed var(--md-sys-color-outline-variant)',
+                      paddingTop: '10px',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      fontSize: '12px'
+                    }}
+                  >
+                    <span style={{ color: 'var(--md-sys-color-outline)' }}>
+                      Total ({order.items.length} {order.items.length === 1 ? 'item' : 'items'}):
+                    </span>
                     <span
                       style={{
                         fontWeight: '700',
-                        fontSize: '14px',
+                        fontSize: '15px',
                         color: 'var(--md-sys-color-primary)'
                       }}
                     >
-                      #{order.orderId}
-                    </span>
-                    <span
-                      style={{
-                        fontSize: '11px',
-                        color: 'var(--md-sys-color-outline)',
-                        marginLeft: '8px'
-                      }}
-                    >
-                      {new Date(order.date || Date.now()).toLocaleDateString('en-IN', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric'
-                      })}
+                      ₹{order.totalAmount.toLocaleString('en-IN')}
                     </span>
                   </div>
-                  <span
-                    style={{
-                      backgroundColor:
-                        order.paymentMethod === 'UPI'
-                          ? '#e8f5e9'
-                          : 'var(--md-sys-color-primary-container)',
-                      color:
-                        order.paymentMethod === 'UPI'
-                          ? '#1b5e20'
-                          : 'var(--md-sys-color-on-primary-container)',
-                      fontSize: '11px',
-                      fontWeight: '700',
-                      padding: '2px 8px',
-                      borderRadius: 'var(--md-shape-full)'
-                    }}
-                  >
-                    {order.status || (order.paymentMethod === 'UPI' ? 'Paid (UPI)' : 'COD')}
-                  </span>
-                </div>
 
-                {/* Items in this order */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  {order.items.map((item, idx) => (
-                    <div key={idx} style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                      {item.images?.[0] && (
-                        <img
-                          src={item.images[0]}
-                          alt={item.name}
-                          style={{
-                            width: '40px',
-                            height: '52px',
-                            objectFit: 'cover',
-                            borderRadius: '4px',
-                            flexShrink: 0
-                          }}
-                        />
-                      )}
-                      <div style={{ flexGrow: 1, fontSize: '12px' }}>
-                        <div style={{ fontWeight: '600' }}>{item.name}</div>
-                        <div style={{ fontSize: '11px', color: 'var(--md-sys-color-outline)' }}>
-                          {item.fabric}
-                          {item.addons?.stitchedBlouse && ' • Stitched Blouse'}
-                          {item.addons?.fallPico && ' • Fall & Pico'}
-                        </div>
-                      </div>
-                      <div style={{ fontWeight: '700', fontSize: '13px', whiteSpace: 'nowrap' }}>
-                        ₹{item.price.toLocaleString('en-IN')}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Bottom Total & Address Summary */}
-                <div
-                  style={{
-                    borderTop: '1px dashed var(--md-sys-color-outline-variant)',
-                    paddingTop: '8px',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    fontSize: '12px'
-                  }}
-                >
-                  <span style={{ color: 'var(--md-sys-color-outline)' }}>
-                    Total ({order.items.length} {order.items.length === 1 ? 'item' : 'items'}):
-                  </span>
-                  <span
-                    style={{
-                      fontWeight: '700',
-                      fontSize: '15px',
-                      color: 'var(--md-sys-color-primary)'
-                    }}
-                  >
-                    ₹{order.totalAmount.toLocaleString('en-IN')}
-                  </span>
-                </div>
-
-                {/* WhatsApp Tracking Inquiry Shortcut */}
-                {(() => {
-                  const waUrl = buildWhatsAppUrl(
-                    storeSettings?.whatsappPhone,
-                    `Hello Aura Boutique, I would like to check the tracking status of my order #${order.orderId} (Customer: ${order.customerName}).`
-                  );
-                  if (!waUrl) return null;
-                  return (
+                  {/* Optional Stylist Help Link (Strictly support, not tracking) */}
+                  {helpWaUrl && (
                     <a
-                      href={waUrl}
+                      href={helpWaUrl}
                       target="_blank"
                       rel="noreferrer"
                       style={{
-                        backgroundColor: '#e6f7ec',
-                        color: '#075e54',
+                        color: 'var(--md-sys-color-primary)',
                         textDecoration: 'none',
-                        borderRadius: 'var(--md-shape-full)',
-                        padding: '8px 12px',
                         fontSize: '11px',
                         fontWeight: '600',
-                        display: 'flex',
+                        display: 'inline-flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        gap: '6px',
-                        border: '1px solid #b7e4c7'
+                        gap: '5px',
+                        paddingTop: '2px'
                       }}
                     >
-                      <Icon name="whatsapp" size={15} color="#25D366" />
-                      <span>Check Tracking Status via WhatsApp</span>
+                      <Icon name="whatsapp" size={13} color="#25D366" />
+                      <span>Need Alteration or Order Help? Chat with Stylist</span>
                     </a>
-                  );
-                })()}
-              </div>
-            ))
+                  )}
+                </div>
+              );
+            })
           )}
         </div>
       </div>
