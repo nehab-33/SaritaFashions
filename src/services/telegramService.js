@@ -5,9 +5,9 @@
  */
 
 export const TELEGRAM_CONFIG = {
-  // Configurable Telegram Bot Token & Chat ID (can be set in admin or Netlify env vars)
-  botToken: import.meta.env.VITE_TELEGRAM_BOT_TOKEN || 'DEMO_BOT_TOKEN',
-  chatId: import.meta.env.VITE_TELEGRAM_CHAT_ID || 'DEMO_CHAT_ID'
+  // Configured strictly via Vite / Netlify environment variables
+  botToken: (import.meta.env.VITE_TELEGRAM_BOT_TOKEN || '').trim(),
+  chatId: (import.meta.env.VITE_TELEGRAM_CHAT_ID || '').trim()
 };
 
 /**
@@ -79,7 +79,7 @@ export async function sendOrderToTelegram(order) {
   }
 
   // 2. Direct Telegram API call (if bot token is configured)
-  if (TELEGRAM_CONFIG.botToken && TELEGRAM_CONFIG.botToken !== 'DEMO_BOT_TOKEN') {
+  if (TELEGRAM_CONFIG.botToken && TELEGRAM_CONFIG.chatId) {
     try {
       const url = `https://api.telegram.org/bot${TELEGRAM_CONFIG.botToken}/sendMessage`;
       const res = await fetch(url, {

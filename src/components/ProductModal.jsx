@@ -1,11 +1,11 @@
 import React, { useState, useRef } from 'react';
 import Icon from './Icon';
+import { buildWhatsAppUrl } from '../config/storeConfig';
 
 export default function ProductModal({ product, onClose, onAddToCart, storeSettings }) {
   if (!product) return null;
 
   const isInStock = product.inStock !== false;
-  const waPhone = storeSettings?.whatsappPhone || '919876543210';
 
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [stitchedBlouse, setStitchedBlouse] = useState(false);
@@ -59,9 +59,11 @@ export default function ProductModal({ product, onClose, onAddToCart, storeSetti
     }
   };
 
+  const stylistMessage = `Hi Aura Stylist,\nI have a query about:\n- Item: ${product.name}\n- Price: ₹${finalPrice} (Base: ₹${product.price}${stitchedBlouse ? ' + Stitched Blouse' : ''}${fallPico ? ' + Fall & Pico' : ''})\n- Fabric: ${product.fabric}\nCould you help with blouse sizing, fabric feel, or delivery timelines?`;
+  const waUrl = buildWhatsAppUrl(storeSettings?.whatsappPhone, stylistMessage);
+
   const handleWhatsAppInquiry = () => {
-    const message = `Hi Aura Stylist,\nI have a query about:\n- Item: ${product.name}\n- Price: ₹${finalPrice} (Base: ₹${product.price}${stitchedBlouse ? ' + Stitched Blouse' : ''}${fallPico ? ' + Fall & Pico' : ''})\n- Fabric: ${product.fabric}\nCould you help with blouse sizing, fabric feel, or delivery timelines?`;
-    window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(message)}`, '_blank');
+    if (waUrl) window.open(waUrl, '_blank');
   };
 
   return (
@@ -427,26 +429,28 @@ export default function ProductModal({ product, onClose, onAddToCart, storeSetti
               </span>
             </button>
 
-            <button
-              onClick={handleWhatsAppInquiry}
-              style={{
-                backgroundColor: '#e6f7ec',
-                color: '#075e54',
-                border: '1px solid #b7e4c7',
-                padding: '11px 20px',
-                borderRadius: 'var(--md-shape-full)',
-                fontWeight: '600',
-                fontSize: '14px',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px'
-              }}
-            >
-              <Icon name="whatsapp" size={18} color="#25D366" />
-              <span>Ask Stylist About This Piece</span>
-            </button>
+            {waUrl && (
+              <button
+                onClick={handleWhatsAppInquiry}
+                style={{
+                  backgroundColor: '#e6f7ec',
+                  color: '#075e54',
+                  border: '1px solid #b7e4c7',
+                  padding: '11px 20px',
+                  borderRadius: 'var(--md-shape-full)',
+                  fontWeight: '600',
+                  fontSize: '14px',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px'
+                }}
+              >
+                <Icon name="whatsapp" size={18} color="#25D366" />
+                <span>Ask Stylist About This Piece</span>
+              </button>
+            )}
           </div>
         </div>
       </div>

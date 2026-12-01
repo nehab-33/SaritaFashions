@@ -3,6 +3,7 @@ import Icon from './Icon';
 import AlertDialog from './AlertDialog';
 import UpiPaymentModal from './UpiPaymentModal';
 import { sendOrderToTelegram } from '../services/telegramService';
+import { buildWhatsAppUrl } from '../config/storeConfig';
 
 export default function CartDrawer({
   isOpen,
@@ -174,8 +175,16 @@ export default function CartDrawer({
       'en-IN'
     )}*\n\nI have a question regarding fabric details / blouse sizing customization before placing my order. Could you assist me?`;
 
-    const waPhone = storeSettings?.whatsappPhone || '919876543210';
-    window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+    const url = buildWhatsAppUrl(storeSettings?.whatsappPhone, msg);
+    if (!url) {
+      showAlert(
+        'Stylist Contact Unavailable',
+        'Boutique WhatsApp number is not configured yet.',
+        'info'
+      );
+      return;
+    }
+    window.open(url, '_blank');
   };
 
   return (

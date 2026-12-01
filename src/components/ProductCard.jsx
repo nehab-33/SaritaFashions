@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
 import Icon from './Icon';
+import { buildWhatsAppUrl } from '../config/storeConfig';
 
 export default function ProductCard({
   product,
@@ -18,7 +19,10 @@ export default function ProductCard({
   const hasDragged = useRef(false);
 
   const isInStock = product.inStock !== false;
-  const waPhone = storeSettings?.whatsappPhone || '919876543210';
+  const waUrl = buildWhatsAppUrl(
+    storeSettings?.whatsappPhone,
+    `Hi Stylist, I have a query about "${product.name}" (${product.fabric}) priced at ₹${product.price}. Could you share blouse styling or drape details?`
+  );
 
   const discountPercent = Math.round(
     ((product.originalPrice - product.price) / product.originalPrice) * 100
@@ -408,30 +412,38 @@ export default function ProductCard({
         </div>
 
         {/* Dual Actions: Stylist Query on WhatsApp & Add to Bag */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-          <a
-            href={`https://wa.me/${waPhone}?text=${encodeURIComponent(`Hi Stylist, I have a query about "${product.name}" (${product.fabric}) priced at ₹${product.price}. Could you share blouse styling or drape details?`)}`}
-            target="_blank"
-            rel="noreferrer"
-            title="Ask Stylist on WhatsApp"
-            style={{
-              backgroundColor: '#e6f7ec',
-              color: '#075e54',
-              borderRadius: 'var(--md-shape-full)',
-              textDecoration: 'none',
-              padding: '9px 10px',
-              fontSize: '12px',
-              fontWeight: '600',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '6px',
-              border: '1px solid #b7e4c7'
-            }}
-          >
-            <Icon name="whatsapp" size={15} color="#25D366" />
-            <span>Ask Stylist</span>
-          </a>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: waUrl ? '1fr 1fr' : '1fr',
+            gap: '8px'
+          }}
+        >
+          {waUrl && (
+            <a
+              href={waUrl}
+              target="_blank"
+              rel="noreferrer"
+              title="Ask Stylist on WhatsApp"
+              style={{
+                backgroundColor: '#e6f7ec',
+                color: '#075e54',
+                borderRadius: 'var(--md-shape-full)',
+                textDecoration: 'none',
+                padding: '9px 10px',
+                fontSize: '12px',
+                fontWeight: '600',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '6px',
+                border: '1px solid #b7e4c7'
+              }}
+            >
+              <Icon name="whatsapp" size={15} color="#25D366" />
+              <span>Ask Stylist</span>
+            </a>
+          )}
 
           <button
             disabled={!isInStock}

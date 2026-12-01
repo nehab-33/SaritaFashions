@@ -10,12 +10,9 @@ import OrdersDrawer from './components/OrdersDrawer';
 import AdminDashboard from './components/AdminDashboard';
 import Icon from './components/Icon';
 import { PRODUCTS } from './data/products';
+import { getDefaultStoreSettings, buildWhatsAppUrl } from './config/storeConfig';
 
-const DEFAULT_STORE_SETTINGS = {
-  upiId: import.meta.env.VITE_BOUTIQUE_UPI_ID || 'auraboutique@okaxis',
-  merchantName: 'Aura Boutique Couture',
-  whatsappPhone: (import.meta.env.VITE_BOUTIQUE_PHONE || '919876543210').replace(/\D/g, '')
-};
+const DEFAULT_STORE_SETTINGS = getDefaultStoreSettings();
 
 const isAdminPathname = () => window.location.pathname.replace(/\/+$/, '') === '/admin';
 
@@ -648,28 +645,37 @@ export default function App() {
               with our boutique stylists:
             </p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <a
-                href={`https://wa.me/${storeSettings.whatsappPhone || '919876543210'}?text=Hello%20Aura%20Boutique,%20I%20have%20a%20query%20regarding%20an%20order%20or%20collection`}
-                target="_blank"
-                rel="noreferrer"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  color: '#075e54',
-                  backgroundColor: '#e6f7ec',
-                  border: '1px solid #c2e9d2',
-                  padding: '7px 14px',
-                  borderRadius: 'var(--md-shape-full)',
-                  fontSize: '12px',
-                  fontWeight: '600',
-                  textDecoration: 'none',
-                  width: 'fit-content'
-                }}
-              >
-                <Icon name="whatsapp" size={15} color="#25D366" />
-                <span>WhatsApp Stylist Concierge</span>
-              </a>
+              {(() => {
+                const conciergeWaUrl = buildWhatsAppUrl(
+                  storeSettings.whatsappPhone,
+                  'Hello Aura Boutique, I have a query regarding an order or collection'
+                );
+                if (!conciergeWaUrl) return null;
+                return (
+                  <a
+                    href={conciergeWaUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      color: '#075e54',
+                      backgroundColor: '#e6f7ec',
+                      border: '1px solid #c2e9d2',
+                      padding: '7px 14px',
+                      borderRadius: 'var(--md-shape-full)',
+                      fontSize: '12px',
+                      fontWeight: '600',
+                      textDecoration: 'none',
+                      width: 'fit-content'
+                    }}
+                  >
+                    <Icon name="whatsapp" size={15} color="#25D366" />
+                    <span>WhatsApp Stylist Concierge</span>
+                  </a>
+                );
+              })()}
               <div
                 style={{
                   fontSize: '12px',
@@ -785,6 +791,7 @@ export default function App() {
         isOpen={isOrdersOpen}
         onClose={() => setIsOrdersOpen(false)}
         orders={orders}
+        storeSettings={storeSettings}
         onShopNow={() => {
           setIsOrdersOpen(false);
           document.getElementById('catalog-grid')?.scrollIntoView({ behavior: 'smooth' });

@@ -1,7 +1,8 @@
 import React from 'react';
 import Icon from './Icon';
+import { buildWhatsAppUrl } from '../config/storeConfig';
 
-export default function OrdersDrawer({ isOpen, onClose, orders = [], onShopNow }) {
+export default function OrdersDrawer({ isOpen, onClose, orders = [], onShopNow, storeSettings }) {
   if (!isOpen) return null;
 
   return (
@@ -246,30 +247,37 @@ export default function OrdersDrawer({ isOpen, onClose, orders = [], onShopNow }
                 </div>
 
                 {/* WhatsApp Tracking Inquiry Shortcut */}
-                <a
-                  href={`https://wa.me/919876543210?text=${encodeURIComponent(
+                {(() => {
+                  const waUrl = buildWhatsAppUrl(
+                    storeSettings?.whatsappPhone,
                     `Hello Aura Boutique, I would like to check the tracking status of my order #${order.orderId} (Customer: ${order.customerName}).`
-                  )}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  style={{
-                    backgroundColor: '#e6f7ec',
-                    color: '#075e54',
-                    textDecoration: 'none',
-                    borderRadius: 'var(--md-shape-full)',
-                    padding: '8px 12px',
-                    fontSize: '11px',
-                    fontWeight: '600',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '6px',
-                    border: '1px solid #b7e4c7'
-                  }}
-                >
-                  <Icon name="whatsapp" size={15} color="#25D366" />
-                  <span>Check Tracking Status via WhatsApp</span>
-                </a>
+                  );
+                  if (!waUrl) return null;
+                  return (
+                    <a
+                      href={waUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      style={{
+                        backgroundColor: '#e6f7ec',
+                        color: '#075e54',
+                        textDecoration: 'none',
+                        borderRadius: 'var(--md-shape-full)',
+                        padding: '8px 12px',
+                        fontSize: '11px',
+                        fontWeight: '600',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '6px',
+                        border: '1px solid #b7e4c7'
+                      }}
+                    >
+                      <Icon name="whatsapp" size={15} color="#25D366" />
+                      <span>Check Tracking Status via WhatsApp</span>
+                    </a>
+                  );
+                })()}
               </div>
             ))
           )}

@@ -1,23 +1,25 @@
 import React from 'react';
 import Icon from './Icon';
+import { buildWhatsAppUrl } from '../config/storeConfig';
 
 export default function OrderSuccessModal({ isOpen, order, onClose, onViewOrders, storeSettings }) {
   if (!isOpen || !order) return null;
 
+  const itemList = order.items
+    .map(
+      (item, idx) =>
+        `${idx + 1}. ${item.name} - ₹${item.price.toLocaleString('en-IN')}${
+          item.addons?.stitchedBlouse ? ' (+Custom Blouse)' : ''
+        }${item.addons?.fallPico ? ' (+Fall & Pico)' : ''}`
+    )
+    .join('\n');
+
+  const msg = `*ORDER RECEIPT - Aura Boutique*\nOrder ID: #${order.orderId}\nCustomer: ${order.customerName} (${order.customerId || 'GUEST'})\nPhone: ${order.customerPhone}\nDelivery Address: ${order.address}\n\n*Items Purchased:*\n${itemList}\n\n*Total Paid:* ₹${order.totalAmount.toLocaleString('en-IN')} (${order.paymentMethod})\n${order.utr ? `Ref/UTR: ${order.utr}\n` : ''}\nCould you please share the tracking dispatch update once packed?`;
+
+  const waUrl = buildWhatsAppUrl(storeSettings?.whatsappPhone, msg);
+
   const handleWhatsAppShare = () => {
-    const itemList = order.items
-      .map(
-        (item, idx) =>
-          `${idx + 1}. ${item.name} - ₹${item.price.toLocaleString('en-IN')}${
-            item.addons?.stitchedBlouse ? ' (+Custom Blouse)' : ''
-          }${item.addons?.fallPico ? ' (+Fall & Pico)' : ''}`
-      )
-      .join('\n');
-
-    const msg = `*ORDER RECEIPT - Aura Boutique*\nOrder ID: #${order.orderId}\nCustomer: ${order.customerName} (${order.customerId || 'GUEST'})\nPhone: ${order.customerPhone}\nDelivery Address: ${order.address}\n\n*Items Purchased:*\n${itemList}\n\n*Total Paid:* ₹${order.totalAmount.toLocaleString('en-IN')} (${order.paymentMethod})\n${order.utr ? `Ref/UTR: ${order.utr}\n` : ''}\nCould you please share the tracking dispatch update once packed?`;
-
-    const waPhone = storeSettings?.whatsappPhone || '919876543210';
-    window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+    if (waUrl) window.open(waUrl, '_blank');
   };
 
   return (
@@ -245,27 +247,29 @@ export default function OrderSuccessModal({ isOpen, order, onClose, onViewOrders
         {/* Action Buttons */}
         <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '10px' }}>
           {/* WhatsApp Direct Chat Button */}
-          <button
-            onClick={handleWhatsAppShare}
-            style={{
-              width: '100%',
-              backgroundColor: '#25D366',
-              color: '#ffffff',
-              border: 'none',
-              padding: '12px',
-              borderRadius: 'var(--md-shape-full)',
-              fontWeight: '600',
-              fontSize: '13px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '8px'
-            }}
-          >
-            <Icon name="whatsapp" size={18} color="#ffffff" />
-            <span>Chat or Share Receipt on WhatsApp</span>
-          </button>
+          {waUrl && (
+            <button
+              onClick={handleWhatsAppShare}
+              style={{
+                width: '100%',
+                backgroundColor: '#25D366',
+                color: '#ffffff',
+                border: 'none',
+                padding: '12px',
+                borderRadius: 'var(--md-shape-full)',
+                fontWeight: '600',
+                fontSize: '13px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px'
+              }}
+            >
+              <Icon name="whatsapp" size={18} color="#ffffff" />
+              <span>Chat or Share Receipt on WhatsApp</span>
+            </button>
+          )}
 
           {/* View in My Orders Button */}
           <button

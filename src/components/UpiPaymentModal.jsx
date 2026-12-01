@@ -8,15 +8,15 @@ export default function UpiPaymentModal({
   onPaymentSuccess,
   storeSettings
 }) {
-  if (!isOpen || !orderDetails) return null;
-
   const [copied, setCopied] = useState(false);
   const [utrNumber, setUtrNumber] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
 
-  // Dynamic boutique VPA / UPI ID configurable via Boutique Admin Dashboard
-  const upiId =
-    storeSettings?.upiId || import.meta.env.VITE_BOUTIQUE_UPI_ID || 'auraboutique@okaxis';
+  if (!isOpen || !orderDetails) return null;
+
+  // Dynamic boutique VPA / UPI ID configurable via Boutique Admin Dashboard or .env
+  const upiId = (storeSettings?.upiId || import.meta.env.VITE_BOUTIQUE_UPI_ID || '').trim();
+  const isUpiConfigured = upiId.includes('@');
   const merchantName = storeSettings?.merchantName || 'Aura Boutique Couture';
   const amount = orderDetails.totalAmount;
   const orderId = orderDetails.orderId;
@@ -156,140 +156,169 @@ export default function UpiPaymentModal({
           <span>{customerId}</span>
         </div>
 
-        {/* Dynamic QR Code Card */}
-        <div
-          style={{
-            backgroundColor: '#ffffff',
-            padding: '14px',
-            borderRadius: 'var(--md-shape-lg)',
-            boxShadow: '0 4px 16px rgba(0,0,0,0.08)',
-            border: '1px solid var(--md-sys-color-outline-variant)',
-            marginBottom: '16px',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center'
-          }}
-        >
-          <img
-            src={qrCodeUrl}
-            alt="UPI QR Code"
-            style={{ width: '210px', height: '210px', display: 'block', borderRadius: '4px' }}
-          />
-
+        {!isUpiConfigured ? (
           <div
             style={{
-              fontSize: '11px',
-              fontWeight: '600',
-              color: '#444',
-              marginTop: '10px',
-              backgroundColor: '#f5f5f5',
-              padding: '4px 10px',
-              borderRadius: 'var(--md-shape-sm)',
-              width: '100%',
-              wordBreak: 'break-all'
-            }}
-          >
-            Ref Note: {transactionNote}
-          </div>
-        </div>
-
-        {/* Mobile Direct UPI Intent Button (1-Tap on phones) */}
-        <a
-          href={upiUri}
-          style={{
-            width: '100%',
-            backgroundColor: '#1a73e8',
-            color: '#ffffff',
-            borderRadius: 'var(--md-shape-full)',
-            padding: '12px',
-            fontSize: '13px',
-            fontWeight: '600',
-            textDecoration: 'none',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '8px',
-            marginBottom: '12px',
-            boxShadow: 'var(--md-elevation-1)'
-          }}
-        >
-          <Icon name="spa" size={17} color="#ffffff" />
-          <span>Tap to Pay on Mobile (GPay / PhonePe / Paytm)</span>
-        </a>
-
-        {/* UPI ID Copy Field */}
-        <div
-          style={{
-            width: '100%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            backgroundColor: 'var(--md-sys-color-surface-container-high)',
-            padding: '8px 14px',
-            borderRadius: 'var(--md-shape-sm)',
-            fontSize: '12px',
-            marginBottom: '16px'
-          }}
-        >
-          <span style={{ color: 'var(--md-sys-color-on-surface-variant)', fontWeight: '500' }}>
-            UPI ID: <strong>{upiId}</strong>
-          </span>
-          <button
-            onClick={handleCopyUPI}
-            style={{
-              background: 'none',
-              border: 'none',
-              color: 'var(--md-sys-color-primary)',
-              fontWeight: '700',
-              cursor: 'pointer',
-              fontSize: '11px'
-            }}
-          >
-            {copied ? 'Copied!' : 'Copy'}
-          </button>
-        </div>
-
-        {/* UTR / Transaction Reference Input & Confirm Button */}
-        <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <input
-            type="text"
-            placeholder="Enter 12-digit UPI Ref / UTR No. (Optional)"
-            value={utrNumber}
-            onChange={(e) => setUtrNumber(e.target.value)}
-            style={{
-              width: '100%',
-              padding: '9px 12px',
-              borderRadius: 'var(--md-shape-sm)',
+              backgroundColor: 'var(--md-sys-color-surface-container-low)',
               border: '1px solid var(--md-sys-color-outline-variant)',
-              fontSize: '12px',
-              textAlign: 'center'
-            }}
-          />
-
-          <button
-            onClick={handleConfirmPaid}
-            disabled={isVerifying}
-            style={{
-              width: '100%',
-              backgroundColor: 'var(--md-sys-color-primary)',
-              color: 'var(--md-sys-color-on-primary)',
-              border: 'none',
-              padding: '12px',
-              borderRadius: 'var(--md-shape-full)',
-              fontWeight: '600',
+              borderRadius: 'var(--md-shape-lg)',
+              padding: '20px',
+              marginTop: '8px',
               fontSize: '13px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '6px',
-              boxShadow: 'var(--md-elevation-1)'
+              color: 'var(--md-sys-color-on-surface-variant)',
+              lineHeight: 1.5
             }}
           >
-            <Icon name="check_circle" size={17} color="var(--md-sys-color-on-primary)" />
-            <span>{isVerifying ? 'Confirming Order...' : 'I Have Paid / Confirm Order'}</span>
-          </button>
-        </div>
+            <strong
+              style={{
+                display: 'block',
+                marginBottom: '6px',
+                color: 'var(--md-sys-color-primary)'
+              }}
+            >
+              UPI Checkout Not Configured
+            </strong>
+            Set <code>VITE_BOUTIQUE_UPI_ID</code> in <code>.env</code> or configure your Boutique
+            UPI ID inside <code>/admin</code> Settings.
+          </div>
+        ) : (
+          <>
+            {/* Dynamic QR Code Card */}
+            <div
+              style={{
+                backgroundColor: '#ffffff',
+                padding: '14px',
+                borderRadius: 'var(--md-shape-lg)',
+                boxShadow: '0 4px 16px rgba(0,0,0,0.08)',
+                border: '1px solid var(--md-sys-color-outline-variant)',
+                marginBottom: '16px',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center'
+              }}
+            >
+              <img
+                src={qrCodeUrl}
+                alt="UPI QR Code"
+                style={{ width: '210px', height: '210px', display: 'block', borderRadius: '4px' }}
+              />
+
+              <div
+                style={{
+                  fontSize: '11px',
+                  fontWeight: '600',
+                  color: '#444',
+                  marginTop: '10px',
+                  backgroundColor: '#f5f5f5',
+                  padding: '4px 10px',
+                  borderRadius: 'var(--md-shape-sm)',
+                  width: '100%',
+                  wordBreak: 'break-all'
+                }}
+              >
+                Ref Note: {transactionNote}
+              </div>
+            </div>
+
+            {/* Mobile Direct UPI Intent Button (1-Tap on phones) */}
+            <a
+              href={upiUri}
+              style={{
+                width: '100%',
+                backgroundColor: '#1a73e8',
+                color: '#ffffff',
+                borderRadius: 'var(--md-shape-full)',
+                padding: '12px',
+                fontSize: '13px',
+                fontWeight: '600',
+                textDecoration: 'none',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px',
+                marginBottom: '12px',
+                boxShadow: 'var(--md-elevation-1)'
+              }}
+            >
+              <Icon name="spa" size={17} color="#ffffff" />
+              <span>Tap to Pay on Mobile (GPay / PhonePe / Paytm)</span>
+            </a>
+
+            {/* UPI ID Copy Field */}
+            <div
+              style={{
+                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                backgroundColor: 'var(--md-sys-color-surface-container-high)',
+                padding: '8px 14px',
+                borderRadius: 'var(--md-shape-sm)',
+                fontSize: '12px',
+                marginBottom: '16px'
+              }}
+            >
+              <span style={{ color: 'var(--md-sys-color-on-surface-variant)', fontWeight: '500' }}>
+                UPI ID: <strong>{upiId}</strong>
+              </span>
+              <button
+                onClick={handleCopyUPI}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--md-sys-color-primary)',
+                  fontWeight: '700',
+                  cursor: 'pointer',
+                  fontSize: '11px'
+                }}
+              >
+                {copied ? 'Copied!' : 'Copy'}
+              </button>
+            </div>
+
+            {/* UTR / Transaction Reference Input & Confirm Button */}
+            <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <input
+                type="text"
+                placeholder="Enter 12-digit UPI Ref / UTR No. (Optional)"
+                value={utrNumber}
+                onChange={(e) => setUtrNumber(e.target.value)}
+                style={{
+                  width: '100%',
+                  padding: '9px 12px',
+                  borderRadius: 'var(--md-shape-sm)',
+                  border: '1px solid var(--md-sys-color-outline-variant)',
+                  fontSize: '12px',
+                  textAlign: 'center'
+                }}
+              />
+
+              <button
+                onClick={handleConfirmPaid}
+                disabled={isVerifying}
+                style={{
+                  width: '100%',
+                  backgroundColor: 'var(--md-sys-color-primary)',
+                  color: 'var(--md-sys-color-on-primary)',
+                  border: 'none',
+                  padding: '12px',
+                  borderRadius: 'var(--md-shape-full)',
+                  fontWeight: '600',
+                  fontSize: '13px',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '6px',
+                  boxShadow: 'var(--md-elevation-1)'
+                }}
+              >
+                <Icon name="check_circle" size={17} color="var(--md-sys-color-on-primary)" />
+                <span>{isVerifying ? 'Confirming Order...' : 'I Have Paid / Confirm Order'}</span>
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

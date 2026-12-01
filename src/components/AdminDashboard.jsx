@@ -36,7 +36,8 @@ export default function AdminDashboard({
   onSaveStoreSettings,
   onShowToast
 }) {
-  const expectedPin = (import.meta.env.VITE_ADMIN_PIN || '2026').trim();
+  const expectedPin = (import.meta.env.VITE_ADMIN_PIN || '').trim();
+  const isPinConfigured = Boolean(expectedPin);
 
   const [isUnlocked, setIsUnlocked] = useState(() => {
     try {
@@ -87,6 +88,10 @@ export default function AdminDashboard({
 
   const handleUnlock = (e) => {
     e.preventDefault();
+    if (!isPinConfigured) {
+      setPinError('VITE_ADMIN_PIN is not configured in .env or Netlify Environment Variables.');
+      return;
+    }
     if (pinInput.trim() === expectedPin) {
       setIsUnlocked(true);
       setPinError('');
@@ -292,11 +297,12 @@ export default function AdminDashboard({
     color: 'var(--md-sys-color-on-surface)'
   };
 
-  const previewUpiUri = `upi://pay?pa=${encodeURIComponent(
-    settingsDraft.upiId || 'auraboutique@okaxis'
-  )}&pn=${encodeURIComponent(
-    settingsDraft.merchantName || 'Aura Boutique Couture'
-  )}&am=100&cu=INR&tn=${encodeURIComponent('TEST-QR Aura Boutique')}`;
+  const isPreviewUpiValid = (settingsDraft.upiId || '').trim().includes('@');
+  const previewUpiUri = isPreviewUpiValid
+    ? `upi://pay?pa=${encodeURIComponent(settingsDraft.upiId.trim())}&pn=${encodeURIComponent(
+        settingsDraft.merchantName || 'Aura Boutique Couture'
+      )}&am=100&cu=INR&tn=${encodeURIComponent('TEST-QR Aura Boutique')}`
+    : '';
 
   // FULL-PAGE PIN LOCK SCREEN
   if (!isUnlocked) {
@@ -362,68 +368,75 @@ export default function AdminDashboard({
             catalog inventory.
           </p>
 
-          <form
-            onSubmit={handleUnlock}
-            style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
-          >
-            <input
-              type="password"
-              maxLength={8}
-              placeholder="Enter Admin PIN"
-              value={pinInput}
-              onChange={(e) => {
-                setPinInput(e.target.value);
-                setPinError('');
-              }}
-              autoFocus
+          {isPinConfigured ? (
+            <form
+              onSubmit={handleUnlock}
+              style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
+            >
+              <input
+                type="password"
+                maxLength={8}
+                placeholder="Enter Admin PIN"
+                value={pinInput}
+                onChange={(e) => {
+                  setPinInput(e.target.value);
+                  setPinError('');
+                }}
+                autoFocus
+                style={{
+                  padding: '13px',
+                  textAlign: 'center',
+                  borderRadius: 'var(--md-shape-md)',
+                  border: '2px solid var(--md-sys-color-primary)',
+                  fontSize: '20px',
+                  letterSpacing: '8px',
+                  fontWeight: '700',
+                  outline: 'none'
+                }}
+              />
+
+              {pinError && (
+                <div style={{ fontSize: '12px', color: '#c62828', fontWeight: '600' }}>
+                  {pinError}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                style={{
+                  backgroundColor: 'var(--md-sys-color-primary)',
+                  color: '#ffffff',
+                  border: 'none',
+                  padding: '13px',
+                  borderRadius: 'var(--md-shape-full)',
+                  fontWeight: '600',
+                  fontSize: '14px',
+                  cursor: 'pointer',
+                  boxShadow: 'var(--md-elevation-1)'
+                }}
+              >
+                Sign In to Admin
+              </button>
+            </form>
+          ) : (
+            <div
               style={{
-                padding: '13px',
-                textAlign: 'center',
+                backgroundColor: '#fff8e1',
+                border: '1px solid #ffe082',
+                padding: '14px',
                 borderRadius: 'var(--md-shape-md)',
-                border: '2px solid var(--md-sys-color-primary)',
-                fontSize: '20px',
-                letterSpacing: '8px',
-                fontWeight: '700',
-                outline: 'none'
-              }}
-            />
-
-            {pinError && (
-              <div style={{ fontSize: '12px', color: '#c62828', fontWeight: '600' }}>
-                {pinError}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              style={{
-                backgroundColor: 'var(--md-sys-color-primary)',
-                color: '#ffffff',
-                border: 'none',
-                padding: '13px',
-                borderRadius: 'var(--md-shape-full)',
-                fontWeight: '600',
-                fontSize: '14px',
-                cursor: 'pointer',
-                boxShadow: 'var(--md-elevation-1)'
+                fontSize: '12px',
+                color: '#8d6e00',
+                lineHeight: 1.5
               }}
             >
-              Sign In to Admin
-            </button>
-          </form>
-
-          <div
-            style={{
-              marginTop: '18px',
-              backgroundColor: 'var(--md-sys-color-surface-container-low)',
-              padding: '10px 12px',
-              borderRadius: 'var(--md-shape-sm)',
-              fontSize: '11px',
-              color: 'var(--md-sys-color-outline)'
-            }}
-          >
-            Default demo PIN: <strong>2026</strong> (configurable via <code>VITE_ADMIN_PIN</code>)
-          </div>
+              <strong>Admin PIN Not Configured</strong>
+              <div style={{ marginTop: '4px' }}>
+                Add <code>VITE_ADMIN_PIN</code> to your <code>.env</code> file or Netlify
+                Environment Variables to unlock <code>/admin</code>.
+              </div>
+            </div>
+          )}
 
           <button
             onClick={onBackToStore}
@@ -647,15 +660,17 @@ export default function AdminDashboard({
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <span
               style={{
-                backgroundColor: '#e8f5e9',
-                color: '#1b5e20',
+                backgroundColor: storeSettings.upiId ? '#e8f5e9' : '#fff8e1',
+                color: storeSettings.upiId ? '#1b5e20' : '#8d6e00',
                 padding: '5px 12px',
                 borderRadius: 'var(--md-shape-full)',
                 fontSize: '11px',
                 fontWeight: '700'
               }}
             >
-              ● UPI Active: {storeSettings.upiId}
+              {storeSettings.upiId
+                ? `● UPI Active: ${storeSettings.upiId}`
+                : '○ UPI Not Configured'}
             </span>
           </div>
         </header>
@@ -913,7 +928,7 @@ export default function AdminDashboard({
                     >
                       <div>
                         <span style={{ color: 'var(--md-sys-color-outline)' }}>UPI VPA:</span>{' '}
-                        <strong>{storeSettings.upiId}</strong>
+                        <strong>{storeSettings.upiId || 'Not configured'}</strong>
                       </div>
                       <div>
                         <span style={{ color: 'var(--md-sys-color-outline)' }}>Merchant Name:</span>{' '}
@@ -923,7 +938,11 @@ export default function AdminDashboard({
                         <span style={{ color: 'var(--md-sys-color-outline)' }}>
                           Stylist WhatsApp:
                         </span>{' '}
-                        <strong>+{storeSettings.whatsappPhone}</strong>
+                        <strong>
+                          {storeSettings.whatsappPhone
+                            ? `+${storeSettings.whatsappPhone}`
+                            : 'Not configured'}
+                        </strong>
                       </div>
                     </div>
                   </div>
@@ -1748,7 +1767,7 @@ export default function AdminDashboard({
                   </label>
                   <input
                     type="tel"
-                    placeholder="e.g. 919876543210"
+                    placeholder="e.g. 91XXXXXXXXXX"
                     value={settingsDraft.whatsappPhone || ''}
                     onChange={(e) =>
                       setSettingsDraft({ ...settingsDraft, whatsappPhone: e.target.value })
@@ -1800,26 +1819,46 @@ export default function AdminDashboard({
                 >
                   Live UPI QR Preview (Test ₹100)
                 </span>
-                <div
-                  style={{
-                    backgroundColor: '#ffffff',
-                    padding: '12px',
-                    borderRadius: 'var(--md-shape-md)',
-                    border: '1px solid var(--md-sys-color-outline-variant)'
-                  }}
-                >
-                  <img
-                    src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=6&data=${encodeURIComponent(
-                      previewUpiUri
-                    )}`}
-                    alt="Live UPI QR Test"
-                    style={{ width: '170px', height: '170px', display: 'block' }}
-                  />
-                </div>
-                <div style={{ fontSize: '12px', color: 'var(--md-sys-color-on-surface-variant)' }}>
-                  Scan with GPay / PhonePe to verify payee name shows:{' '}
-                  <strong>{settingsDraft.merchantName || 'Aura Boutique Couture'}</strong>
-                </div>
+                {isPreviewUpiValid ? (
+                  <>
+                    <div
+                      style={{
+                        backgroundColor: '#ffffff',
+                        padding: '12px',
+                        borderRadius: 'var(--md-shape-md)',
+                        border: '1px solid var(--md-sys-color-outline-variant)'
+                      }}
+                    >
+                      <img
+                        src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=6&data=${encodeURIComponent(
+                          previewUpiUri
+                        )}`}
+                        alt="Live UPI QR Test"
+                        style={{ width: '170px', height: '170px', display: 'block' }}
+                      />
+                    </div>
+                    <div
+                      style={{
+                        fontSize: '12px',
+                        color: 'var(--md-sys-color-on-surface-variant)'
+                      }}
+                    >
+                      Scan with GPay / PhonePe to verify payee name shows:{' '}
+                      <strong>{settingsDraft.merchantName || 'Aura Boutique Couture'}</strong>
+                    </div>
+                  </>
+                ) : (
+                  <p
+                    style={{
+                      fontSize: '12px',
+                      color: 'var(--md-sys-color-outline)',
+                      margin: '16px 0'
+                    }}
+                  >
+                    Enter a valid UPI ID (e.g. <code>yourname@bank</code>) to generate a live test
+                    QR preview.
+                  </p>
+                )}
               </div>
             </div>
           )}
