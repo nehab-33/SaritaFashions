@@ -139,6 +139,7 @@ export default function ProductCard({
                   width: '100%',
                   height: '100%',
                   objectFit: 'cover',
+                  objectPosition: 'center top',
                   pointerEvents: 'none'
                 }}
               />
@@ -381,12 +382,13 @@ export default function ProductCard({
           </span>
         </div>
 
-        {/* Dual Actions: Order on WhatsApp & Add to Cart */}
+        {/* Dual Actions: Stylist Query on WhatsApp & Add to Bag */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
           <a
-            href={`https://wa.me/919876543210?text=${encodeURIComponent(`Hi, I want to order "${product.name}" (Code: ${product.id}) priced at ₹${product.price}. Please share bank/UPI details.`)}`}
+            href={`https://wa.me/919876543210?text=${encodeURIComponent(`Hi Stylist, I have a query about "${product.name}" (${product.fabric}) priced at ₹${product.price}. Could you share blouse styling or drape details?`)}`}
             target="_blank"
             rel="noreferrer"
+            title="Ask Stylist on WhatsApp"
             style={{
               backgroundColor: '#e6f7ec',
               color: '#075e54',
@@ -403,7 +405,7 @@ export default function ProductCard({
             }}
           >
             <Icon name="whatsapp" size={15} color="#25D366" />
-            <span>WhatsApp</span>
+            <span>Ask Stylist</span>
           </a>
 
           <button

@@ -57,7 +57,7 @@ export default function ProductModal({ product, onClose, onAddToCart }) {
   };
 
   const handleWhatsAppInquiry = () => {
-    const message = `Hello Aura Boutique,\nI am interested in:\n- Item: ${product.name}\n- Price: ₹${finalPrice} (Base: ₹${product.price}${stitchedBlouse ? ' + Stitched Blouse' : ''}${fallPico ? ' + Fall & Pico' : ''})\n- Fabric: ${product.fabric}\nCould you confirm delivery date and send photo drape reels?`;
+    const message = `Hi Aura Stylist,\nI have a query about:\n- Item: ${product.name}\n- Price: ₹${finalPrice} (Base: ₹${product.price}${stitchedBlouse ? ' + Stitched Blouse' : ''}${fallPico ? ' + Fall & Pico' : ''})\n- Fabric: ${product.fabric}\nCould you help with blouse sizing, fabric feel, or delivery timelines?`;
     window.open(`https://wa.me/919876543210?text=${encodeURIComponent(message)}`, '_blank');
   };
 
@@ -167,6 +167,7 @@ export default function ProductModal({ product, onClose, onAddToCart }) {
                       width: '100%',
                       height: '100%',
                       objectFit: 'cover',
+                      objectPosition: 'center top',
                       pointerEvents: 'none'
                     }}
                   />
@@ -418,10 +419,10 @@ export default function ProductModal({ product, onClose, onAddToCart }) {
             <button
               onClick={handleWhatsAppInquiry}
               style={{
-                backgroundColor: '#25D366',
-                color: '#ffffff',
-                border: 'none',
-                padding: '12px 20px',
+                backgroundColor: '#e6f7ec',
+                color: '#075e54',
+                border: '1px solid #b7e4c7',
+                padding: '11px 20px',
                 borderRadius: 'var(--md-shape-full)',
                 fontWeight: '600',
                 fontSize: '14px',
@@ -432,8 +433,8 @@ export default function ProductModal({ product, onClose, onAddToCart }) {
                 gap: '8px'
               }}
             >
-              <Icon name="whatsapp" size={18} color="#ffffff" />
-              <span>Order via WhatsApp Direct</span>
+              <Icon name="whatsapp" size={18} color="#25D366" />
+              <span>Ask Stylist About This Piece</span>
             </button>
           </div>
         </div>
