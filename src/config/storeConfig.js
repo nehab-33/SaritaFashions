@@ -5,7 +5,7 @@
 export function getDefaultStoreSettings() {
   return {
     upiId: (import.meta.env.VITE_BOUTIQUE_UPI_ID || '').trim(),
-    merchantName: (import.meta.env.VITE_BOUTIQUE_MERCHANT_NAME || 'Aura Boutique Couture').trim(),
+    merchantName: (import.meta.env.VITE_BOUTIQUE_MERCHANT_NAME || 'Sarita Fashions').trim(),
     whatsappPhone: (import.meta.env.VITE_BOUTIQUE_PHONE || '').replace(/\D/g, '')
   };
 }

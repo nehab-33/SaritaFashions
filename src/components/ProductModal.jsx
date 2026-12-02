@@ -59,7 +59,7 @@ export default function ProductModal({ product, onClose, onAddToCart, storeSetti
     }
   };
 
-  const stylistMessage = `Hi Aura Stylist,\nI have a query about:\n- Item: ${product.name}\n- Price: ₹${finalPrice} (Base: ₹${product.price}${stitchedBlouse ? ' + Stitched Blouse' : ''}${fallPico ? ' + Fall & Pico' : ''})\n- Fabric: ${product.fabric}\nCould you help with blouse sizing, fabric feel, or delivery timelines?`;
+  const stylistMessage = `Hi Sarita Fashions Stylist,\nI have a query about:\n- Item: ${product.name}\n- Price: ₹${finalPrice} (Base: ₹${product.price}${stitchedBlouse ? ' + Stitched Blouse' : ''}${fallPico ? ' + Fall & Pico' : ''})\n- Fabric: ${product.fabric}\nCould you help with blouse sizing, fabric feel, or delivery timelines?`;
   const waUrl = buildWhatsAppUrl(storeSettings?.whatsappPhone, stylistMessage);
 
   const handleWhatsAppInquiry = () => {

@@ -65,45 +65,46 @@ export default function Header({
           }}
           style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '10px' }}
         >
-          <div
+          <img
+            src="/images/logo.png"
+            alt="Sarita Fashions Logo"
             style={{
-              width: '38px',
-              height: '38px',
+              width: '42px',
+              height: '42px',
               borderRadius: 'var(--md-shape-full)',
-              backgroundColor: 'var(--md-sys-color-primary)',
-              color: 'var(--md-sys-color-on-primary)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
+              objectFit: 'cover',
+              border: '1px solid var(--md-sys-color-outline-variant)',
+              boxShadow: 'var(--md-elevation-1)',
+              flexShrink: 0
             }}
-          >
-            <Icon name="lotus" size={19} color="#ffffff" />
-          </div>
+          />
           <div>
             <h1
               style={{
                 fontFamily: 'var(--font-serif)',
-                fontSize: '26px',
+                fontSize: '21px',
                 fontWeight: '700',
-                letterSpacing: '1px',
+                letterSpacing: '0.5px',
                 color: 'var(--md-sys-color-primary)',
-                lineHeight: 1
+                lineHeight: 1.05,
+                whiteSpace: 'nowrap'
               }}
             >
-              AURA
+              Sarita Fashions
             </h1>
             <span
               style={{
                 fontSize: '10px',
                 textTransform: 'uppercase',
-                letterSpacing: '2.5px',
+                letterSpacing: '2.2px',
                 color: 'var(--md-sys-color-on-surface-variant)',
                 fontWeight: 600,
                 display: 'block',
-                marginTop: '2px'
+                marginTop: '2px',
+                whiteSpace: 'nowrap'
               }}
             >
-              Boutique Couture
+              Ethnic Couture
             </span>
           </div>
         </div>

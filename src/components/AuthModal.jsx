@@ -73,7 +73,7 @@ export default function AuthModal({
       }
 
       // Check if user already exists in registry by email
-      const allUsers = JSON.parse(localStorage.getItem('aura_users_registry') || '{}');
+      const allUsers = JSON.parse(localStorage.getItem('sarita_users_registry') || '{}');
       const existingUser = Object.values(allUsers).find(
         (u) => u.email && u.email.toLowerCase() === gEmail.toLowerCase()
       );
@@ -117,7 +117,7 @@ export default function AuthModal({
     }
 
     // Check if phone is already registered to another account
-    const allUsers = JSON.parse(localStorage.getItem('aura_users_registry') || '{}');
+    const allUsers = JSON.parse(localStorage.getItem('sarita_users_registry') || '{}');
     if (allUsers[cleanPhone]) {
       // Merge Google info with existing phone record
       const existing = allUsers[cleanPhone];
@@ -740,7 +740,7 @@ export default function AuthModal({
                   color: 'var(--md-sys-color-on-surface)'
                 }}
               >
-                Sign In to Aura
+                Sign In to Sarita Fashions
               </h2>
               <p
                 style={{

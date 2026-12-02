@@ -10,7 +10,7 @@ const STAGE_DESCRIPTIONS = {
   'Stitching & Packing': 'Master artisans are preparing & quality-checking your outfit.',
   'Dispatched / Shipped': 'Handed over to courier partner for express transit.',
   'Out for Delivery': 'Arriving at your doorstep today.',
-  Delivered: 'Delivered safely. Thank you for choosing Aura!'
+  Delivered: 'Delivered safely. Thank you for choosing Sarita Fashions!'
 };
 
 export default function OrdersDrawer({ isOpen, onClose, orders = [], onShopNow, storeSettings }) {

@@ -29,8 +29,8 @@ export default function App() {
 
   useEffect(() => {
     document.title = isAdminRoute
-      ? 'AURA Admin | Boutique Operations'
-      : 'AURA | Luxury Saree & Ethnic Couture';
+      ? 'Sarita Fashions Admin | Boutique Operations'
+      : 'Sarita Fashions | Ethnic Couture';
   }, [isAdminRoute]);
 
   const navigateToStore = () => {
@@ -42,7 +42,7 @@ export default function App() {
   // Load initial cart and wishlist from browser localStorage (default to empty [])
   const [cartItems, setCartItems] = useState(() => {
     try {
-      const saved = localStorage.getItem('aura_cart');
+      const saved = localStorage.getItem('sarita_cart');
       return saved ? JSON.parse(saved) : [];
     } catch {
       return [];
@@ -51,7 +51,7 @@ export default function App() {
 
   const [wishlist, setWishlist] = useState(() => {
     try {
-      const saved = localStorage.getItem('aura_wishlist');
+      const saved = localStorage.getItem('sarita_wishlist');
       return saved ? JSON.parse(saved) : [];
     } catch {
       return [];
@@ -70,7 +70,7 @@ export default function App() {
   // Dynamic Catalog Products (persisted in localStorage, controlled via Admin Dashboard)
   const [products, setProducts] = useState(() => {
     try {
-      const saved = localStorage.getItem('aura_products');
+      const saved = localStorage.getItem('sarita_products');
       return saved ? JSON.parse(saved) : PRODUCTS;
     } catch {
       return PRODUCTS;
@@ -79,7 +79,7 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem('aura_products', JSON.stringify(products));
+      localStorage.setItem('sarita_products', JSON.stringify(products));
     } catch (e) {
       console.error('Failed to sync products', e);
     }
@@ -88,7 +88,7 @@ export default function App() {
   // Dynamic Store UPI & Concierge Settings (persisted in localStorage)
   const [storeSettings, setStoreSettings] = useState(() => {
     try {
-      const saved = localStorage.getItem('aura_store_settings');
+      const saved = localStorage.getItem('sarita_store_settings');
       return saved ? { ...DEFAULT_STORE_SETTINGS, ...JSON.parse(saved) } : DEFAULT_STORE_SETTINGS;
     } catch {
       return DEFAULT_STORE_SETTINGS;
@@ -97,7 +97,7 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem('aura_store_settings', JSON.stringify(storeSettings));
+      localStorage.setItem('sarita_store_settings', JSON.stringify(storeSettings));
     } catch (e) {
       console.error('Failed to sync store settings', e);
     }
@@ -106,7 +106,7 @@ export default function App() {
   // Orders history (persisted in localStorage)
   const [orders, setOrders] = useState(() => {
     try {
-      const saved = localStorage.getItem('aura_orders');
+      const saved = localStorage.getItem('sarita_orders');
       return saved ? JSON.parse(saved) : [];
     } catch {
       return [];
@@ -116,7 +116,7 @@ export default function App() {
   // Sync orders to localStorage
   useEffect(() => {
     try {
-      localStorage.setItem('aura_orders', JSON.stringify(orders));
+      localStorage.setItem('sarita_orders', JSON.stringify(orders));
     } catch (e) {
       console.error('Failed to sync orders', e);
     }
@@ -153,7 +153,7 @@ export default function App() {
   // Current logged in user (persisted in localStorage)
   const [currentUser, setCurrentUser] = useState(() => {
     try {
-      const saved = localStorage.getItem('aura_user');
+      const saved = localStorage.getItem('sarita_user');
       return saved ? JSON.parse(saved) : null;
     } catch {
       return null;
@@ -164,12 +164,12 @@ export default function App() {
   useEffect(() => {
     try {
       if (currentUser) {
-        localStorage.setItem('aura_user', JSON.stringify(currentUser));
+        localStorage.setItem('sarita_user', JSON.stringify(currentUser));
       } else {
-        localStorage.removeItem('aura_user');
+        localStorage.removeItem('sarita_user');
       }
     } catch (e) {
-      console.error('Failed to sync aura_user', e);
+      console.error('Failed to sync sarita_user', e);
     }
   }, [currentUser]);
 
@@ -177,9 +177,9 @@ export default function App() {
     setCurrentUser(userData);
     // Save to users directory in localStorage
     try {
-      const allUsers = JSON.parse(localStorage.getItem('aura_users_registry') || '{}');
+      const allUsers = JSON.parse(localStorage.getItem('sarita_users_registry') || '{}');
       allUsers[userData.phone] = userData;
-      localStorage.setItem('aura_users_registry', JSON.stringify(allUsers));
+      localStorage.setItem('sarita_users_registry', JSON.stringify(allUsers));
     } catch (e) {
       console.error('Failed to save to users registry', e);
     }
@@ -190,7 +190,7 @@ export default function App() {
     // Look up existing user by phone from localStorage registry
     let existingUser = null;
     try {
-      const allUsers = JSON.parse(localStorage.getItem('aura_users_registry') || '{}');
+      const allUsers = JSON.parse(localStorage.getItem('sarita_users_registry') || '{}');
       if (allUsers[phone]) {
         existingUser = allUsers[phone];
       }
@@ -217,9 +217,9 @@ export default function App() {
       const updated = { ...currentUser, address };
       setCurrentUser(updated);
       try {
-        const allUsers = JSON.parse(localStorage.getItem('aura_users_registry') || '{}');
+        const allUsers = JSON.parse(localStorage.getItem('sarita_users_registry') || '{}');
         allUsers[currentUser.phone] = updated;
-        localStorage.setItem('aura_users_registry', JSON.stringify(allUsers));
+        localStorage.setItem('sarita_users_registry', JSON.stringify(allUsers));
       } catch (e) {
         console.error('Failed to update address in registry', e);
       }
@@ -230,7 +230,7 @@ export default function App() {
   // Persist cart to localStorage on change
   useEffect(() => {
     try {
-      localStorage.setItem('aura_cart', JSON.stringify(cartItems));
+      localStorage.setItem('sarita_cart', JSON.stringify(cartItems));
     } catch (e) {
       console.error('Failed to save cart to localStorage', e);
     }
@@ -239,7 +239,7 @@ export default function App() {
   // Persist wishlist to localStorage on change
   useEffect(() => {
     try {
-      localStorage.setItem('aura_wishlist', JSON.stringify(wishlist));
+      localStorage.setItem('sarita_wishlist', JSON.stringify(wishlist));
     } catch (e) {
       console.error('Failed to save wishlist to localStorage', e);
     }
@@ -545,20 +545,18 @@ export default function App() {
                 marginBottom: '10px'
               }}
             >
-              <div
+              <img
+                src="/images/logo.png"
+                alt="Sarita Fashions Logo"
                 style={{
-                  width: '28px',
-                  height: '28px',
+                  width: '34px',
+                  height: '34px',
                   borderRadius: 'var(--md-shape-full)',
-                  backgroundColor: 'var(--md-sys-color-primary)',
-                  color: '#ffffff',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center'
+                  objectFit: 'cover',
+                  border: '1px solid var(--md-sys-color-outline-variant)',
+                  flexShrink: 0
                 }}
-              >
-                <Icon name="lotus" size={14} color="#ffffff" />
-              </div>
+              />
               <h3
                 style={{
                   fontFamily: 'var(--font-serif)',
@@ -567,32 +565,19 @@ export default function App() {
                   margin: 0
                 }}
               >
-                AURA BOUTIQUE
+                SARITA FASHIONS
               </h3>
             </div>
             <p
               style={{
                 fontSize: '13px',
                 color: 'var(--md-sys-color-on-surface-variant)',
-                lineHeight: 1.6,
-                marginBottom: '12px'
+                lineHeight: 1.6
               }}
             >
               Celebrating Indian heritage with timeless draping, artisanal handloom weaves, and
               bespoke silhouette tailoring.
             </p>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                fontSize: '12px',
-                color: 'var(--md-sys-color-outline)'
-              }}
-            >
-              <Icon name="shield" size={15} color="var(--md-sys-color-primary)" />
-              <span>100% Certified Authentic Weaves</span>
-            </div>
           </div>
 
           <div>
@@ -648,7 +633,7 @@ export default function App() {
               {(() => {
                 const conciergeWaUrl = buildWhatsAppUrl(
                   storeSettings.whatsappPhone,
-                  'Hello Aura Boutique, I have a query regarding an order or collection'
+                  'Hello Sarita Fashions, I have a query regarding an order or collection'
                 );
                 if (!conciergeWaUrl) return null;
                 return (
@@ -705,7 +690,7 @@ export default function App() {
             color: 'var(--md-sys-color-outline)'
           }}
         >
-          <div>&copy; {new Date().getFullYear()} AURA Boutique Couture. All Rights Reserved.</div>
+          <div>&copy; {new Date().getFullYear()} Sarita Fashions. All Rights Reserved.</div>
           <div>
             Designed and Developed by{' '}
             <a

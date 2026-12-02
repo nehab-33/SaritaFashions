@@ -14,7 +14,7 @@ export default function OrderSuccessModal({ isOpen, order, onClose, onViewOrders
     )
     .join('\n');
 
-  const msg = `*ORDER RECEIPT - Aura Boutique*\nOrder ID: #${order.orderId}\nCustomer: ${order.customerName} (${order.customerId || 'GUEST'})\nPhone: ${order.customerPhone}\nDelivery Address: ${order.address}\n\n*Items Purchased:*\n${itemList}\n\n*Total Paid:* ₹${order.totalAmount.toLocaleString('en-IN')} (${order.paymentMethod})\n${order.utr ? `Ref/UTR: ${order.utr}\n` : ''}\nCould you please share the tracking dispatch update once packed?`;
+  const msg = `*ORDER RECEIPT - Sarita Fashions*\nOrder ID: #${order.orderId}\nCustomer: ${order.customerName} (${order.customerId || 'GUEST'})\nPhone: ${order.customerPhone}\nDelivery Address: ${order.address}\n\n*Items Purchased:*\n${itemList}\n\n*Total Paid:* ₹${order.totalAmount.toLocaleString('en-IN')} (${order.paymentMethod})\n${order.utr ? `Ref/UTR: ${order.utr}\n` : ''}\nCould you please share the tracking dispatch update once packed?`;
 
   const waUrl = buildWhatsAppUrl(storeSettings?.whatsappPhone, msg);
 

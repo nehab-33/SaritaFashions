@@ -41,7 +41,7 @@ export default function AdminDashboard({
 
   const [isUnlocked, setIsUnlocked] = useState(() => {
     try {
-      return sessionStorage.getItem('aura_admin_unlocked') === 'true';
+      return sessionStorage.getItem('sarita_admin_unlocked') === 'true';
     } catch {
       return false;
     }
@@ -97,7 +97,7 @@ export default function AdminDashboard({
       setPinError('');
       setPinInput('');
       try {
-        sessionStorage.setItem('aura_admin_unlocked', 'true');
+        sessionStorage.setItem('sarita_admin_unlocked', 'true');
       } catch {
         // ignore storage errors
       }
@@ -109,7 +109,7 @@ export default function AdminDashboard({
   const handleLock = () => {
     setIsUnlocked(false);
     try {
-      sessionStorage.removeItem('aura_admin_unlocked');
+      sessionStorage.removeItem('sarita_admin_unlocked');
     } catch {
       // ignore
     }
@@ -281,7 +281,7 @@ export default function AdminDashboard({
 
     onSaveStoreSettings({
       upiId: settingsDraft.upiId.trim(),
-      merchantName: settingsDraft.merchantName.trim() || 'Aura Boutique Couture',
+      merchantName: settingsDraft.merchantName.trim() || 'Sarita Fashions',
       whatsappPhone: cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone
     });
     if (onShowToast) onShowToast('Boutique UPI & Contact settings saved!');
@@ -300,8 +300,8 @@ export default function AdminDashboard({
   const isPreviewUpiValid = (settingsDraft.upiId || '').trim().includes('@');
   const previewUpiUri = isPreviewUpiValid
     ? `upi://pay?pa=${encodeURIComponent(settingsDraft.upiId.trim())}&pn=${encodeURIComponent(
-        settingsDraft.merchantName || 'Aura Boutique Couture'
-      )}&am=100&cu=INR&tn=${encodeURIComponent('TEST-QR Aura Boutique')}`
+        settingsDraft.merchantName || 'Sarita Fashions'
+      )}&am=100&cu=INR&tn=${encodeURIComponent('TEST-QR Sarita Fashions')}`
     : '';
 
   // FULL-PAGE PIN LOCK SCREEN
@@ -329,21 +329,19 @@ export default function AdminDashboard({
             textAlign: 'center'
           }}
         >
-          <div
+          <img
+            src="/images/logo.png"
+            alt="Sarita Fashions Logo"
             style={{
-              width: '52px',
-              height: '52px',
+              width: '60px',
+              height: '60px',
               borderRadius: 'var(--md-shape-full)',
-              backgroundColor: 'var(--md-sys-color-primary)',
-              color: '#ffffff',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
+              objectFit: 'cover',
+              border: '1px solid var(--md-sys-color-outline-variant)',
+              boxShadow: 'var(--md-elevation-1)',
               marginBottom: '14px'
             }}
-          >
-            <Icon name="lotus" size={24} color="#ffffff" />
-          </div>
+          />
 
           <h1
             style={{
@@ -354,7 +352,7 @@ export default function AdminDashboard({
               marginBottom: '6px'
             }}
           >
-            AURA Admin Portal
+            Sarita Fashions Admin
           </h1>
           <p
             style={{
@@ -454,7 +452,7 @@ export default function AdminDashboard({
             }}
           >
             <Icon name="arrow_left" size={15} color="var(--md-sys-color-primary)" />
-            <span>Back to Aura Storefront</span>
+            <span>Back to Sarita Fashions</span>
           </button>
         </div>
       </div>
@@ -470,32 +468,29 @@ export default function AdminDashboard({
       <aside className="admin-sidebar">
         {/* Brand Badge */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '4px 6px' }}>
-          <div
+          <img
+            src="/images/logo.png"
+            alt="Sarita Fashions Logo"
             style={{
-              width: '36px',
-              height: '36px',
+              width: '40px',
+              height: '40px',
               borderRadius: 'var(--md-shape-full)',
-              backgroundColor: 'var(--md-sys-color-primary)',
-              color: '#ffffff',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
+              objectFit: 'cover',
+              border: '1px solid var(--md-sys-color-outline-variant)',
               flexShrink: 0
             }}
-          >
-            <Icon name="lotus" size={18} color="#ffffff" />
-          </div>
+          />
           <div>
             <div
               style={{
                 fontFamily: 'var(--font-serif)',
-                fontSize: '19px',
+                fontSize: '16px',
                 fontWeight: '700',
                 color: 'var(--md-sys-color-primary)',
-                lineHeight: 1.1
+                lineHeight: 1.15
               }}
             >
-              AURA
+              Sarita Fashions
             </div>
             <div
               style={{
@@ -653,7 +648,7 @@ export default function AdminDashboard({
               {activeNavMeta?.label}
             </h1>
             <span style={{ fontSize: '12px', color: 'var(--md-sys-color-outline)' }}>
-              Aura Boutique Operations &bull; Route: <code>/admin</code>
+              Sarita Fashions Operations &bull; Route: <code>/admin</code>
             </span>
           </div>
 
@@ -1745,7 +1740,7 @@ export default function AdminDashboard({
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. Aura Boutique Couture"
+                    placeholder="e.g. Sarita Fashions"
                     value={settingsDraft.merchantName || ''}
                     onChange={(e) =>
                       setSettingsDraft({ ...settingsDraft, merchantName: e.target.value })
@@ -1844,7 +1839,7 @@ export default function AdminDashboard({
                       }}
                     >
                       Scan with GPay / PhonePe to verify payee name shows:{' '}
-                      <strong>{settingsDraft.merchantName || 'Aura Boutique Couture'}</strong>
+                      <strong>{settingsDraft.merchantName || 'Sarita Fashions'}</strong>
                     </div>
                   </>
                 ) : (

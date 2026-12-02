@@ -93,7 +93,7 @@ export default function CartDrawer({
   const handleProceedToPayment = () => {
     if (!validateCustomerDetails()) return;
 
-    const generatedOrderId = `AUR-${Math.floor(1000 + Math.random() * 9000)}`;
+    const generatedOrderId = `SF-${Math.floor(1000 + Math.random() * 9000)}`;
 
     const currentOrder = {
       orderId: generatedOrderId,
@@ -171,7 +171,7 @@ export default function CartDrawer({
       )
       .join('\n');
 
-    const msg = `*STYLING & FABRIC QUERY - Aura Boutique*\nHi Stylist! I am reviewing the items in my shopping bag:\n\n${itemList}\n\n*Total Value: ₹${total.toLocaleString(
+    const msg = `*STYLING & FABRIC QUERY - Sarita Fashions*\nHi Stylist! I am reviewing the items in my shopping bag:\n\n${itemList}\n\n*Total Value: ₹${total.toLocaleString(
       'en-IN'
     )}*\n\nI have a question regarding fabric details / blouse sizing customization before placing my order. Could you assist me?`;
 

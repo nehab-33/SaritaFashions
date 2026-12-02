@@ -17,7 +17,7 @@ export default function UpiPaymentModal({
   // Dynamic boutique VPA / UPI ID configurable via Boutique Admin Dashboard or .env
   const upiId = (storeSettings?.upiId || import.meta.env.VITE_BOUTIQUE_UPI_ID || '').trim();
   const isUpiConfigured = upiId.includes('@');
-  const merchantName = storeSettings?.merchantName || 'Aura Boutique Couture';
+  const merchantName = storeSettings?.merchantName || 'Sarita Fashions';
   const amount = orderDetails.totalAmount;
   const orderId = orderDetails.orderId;
   const customerId = orderDetails.customerId || 'GUEST';
