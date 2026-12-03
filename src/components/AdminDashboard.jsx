@@ -2,6 +2,13 @@ import React, { useState } from 'react';
 import Icon from './Icon';
 import AlertDialog from './AlertDialog';
 import { TRACKING_STAGES } from '../data/orderStages';
+import {
+  getAllowedAdminEmails,
+  isAdminAuthConfigured,
+  resolveAdminEmail,
+  signInAdmin,
+  signOutAdmin
+} from '../services/firebase';
 
 const INITIAL_NEW_PRODUCT = {
   name: '',
@@ -38,20 +45,18 @@ export default function AdminDashboard({
   customers = [],
   dbStatus = 'offline',
   dbError = '',
+  adminUser = null,
+  isAdminAuthenticated = false,
+  authLoading = false,
   onShowToast
 }) {
-  const expectedPin = (import.meta.env.VITE_ADMIN_PIN || '').trim();
-  const isPinConfigured = Boolean(expectedPin);
-
-  const [isUnlocked, setIsUnlocked] = useState(() => {
-    try {
-      return sessionStorage.getItem('sarita_admin_unlocked') === 'true';
-    } catch {
-      return false;
-    }
-  });
-  const [pinInput, setPinInput] = useState('');
-  const [pinError, setPinError] = useState('');
+  const adminConfigured = isAdminAuthConfigured();
+  const allowedEmails = getAllowedAdminEmails();
+  const [usernameInput, setUsernameInput] = useState('');
+  const [passwordInput, setPasswordInput] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [authError, setAuthError] = useState('');
+  const [isSigningIn, setIsSigningIn] = useState(false);
   const [activeTab, setActiveTab] = useState('overview');
 
   // Orders workspace state
@@ -90,32 +95,56 @@ export default function AdminDashboard({
     });
   };
 
-  const handleUnlock = (e) => {
+  const handleAdminSignIn = async (e) => {
     e.preventDefault();
-    if (!isPinConfigured) {
-      setPinError('VITE_ADMIN_PIN is not configured in .env or Netlify Environment Variables.');
+    if (!adminConfigured) {
+      setAuthError(
+        'Firebase Admin Auth is not configured. Set VITE_ADMIN_EMAIL and VITE_FIREBASE_* in .env.'
+      );
       return;
     }
-    if (pinInput.trim() === expectedPin) {
-      setIsUnlocked(true);
-      setPinError('');
-      setPinInput('');
-      try {
-        sessionStorage.setItem('sarita_admin_unlocked', 'true');
-      } catch {
-        // ignore storage errors
+    if (!usernameInput.trim() || !passwordInput) {
+      setAuthError('Please enter your Admin username/email and password.');
+      return;
+    }
+
+    setIsSigningIn(true);
+    setAuthError('');
+    try {
+      await signInAdmin(usernameInput, passwordInput);
+      setPasswordInput('');
+      if (onShowToast) onShowToast('Signed in to Sarita Fashions Admin');
+    } catch (error) {
+      console.error('Admin Sign-In Error:', error);
+      const code = error?.code || '';
+      if (
+        code === 'auth/invalid-credential' ||
+        code === 'auth/wrong-password' ||
+        code === 'auth/user-not-found'
+      ) {
+        setAuthError('Invalid admin username/email or password.');
+      } else if (code === 'auth/operation-not-allowed') {
+        setAuthError(
+          'Enable Email/Password sign-in in Firebase Console -> Authentication -> Sign-in method.'
+        );
+      } else if (code === 'auth/too-many-requests') {
+        setAuthError('Too many failed attempts. Please wait a moment and try again.');
+      } else {
+        setAuthError(error?.message || 'Unable to verify Admin credentials.');
       }
-    } else {
-      setPinError('Incorrect Admin PIN. Please try again.');
+    } finally {
+      setIsSigningIn(false);
     }
   };
 
-  const handleLock = () => {
-    setIsUnlocked(false);
+  const handleAdminSignOut = async () => {
     try {
-      sessionStorage.removeItem('sarita_admin_unlocked');
-    } catch {
-      // ignore
+      await signOutAdmin();
+      setPasswordInput('');
+      setAuthError('');
+      if (onShowToast) onShowToast('Signed out of Admin');
+    } catch (error) {
+      console.error('Admin Sign-Out Error:', error);
     }
   };
 
@@ -308,8 +337,8 @@ export default function AdminDashboard({
       )}&am=100&cu=INR&tn=${encodeURIComponent('TEST-QR Sarita Fashions')}`
     : '';
 
-  // FULL-PAGE PIN LOCK SCREEN
-  if (!isUnlocked) {
+  // FULL-PAGE ADMIN AUTHENTICATION SCREEN
+  if (authLoading) {
     return (
       <div
         style={{
@@ -322,13 +351,37 @@ export default function AdminDashboard({
         }}
       >
         <div
+          style={{ textAlign: 'center', color: 'var(--md-sys-color-outline)', fontSize: '14px' }}
+        >
+          Checking Boutique Admin session...
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAdminAuthenticated) {
+    const resolvedPreview =
+      usernameInput.trim() && !usernameInput.includes('@') ? resolveAdminEmail(usernameInput) : '';
+
+    return (
+      <div
+        style={{
+          minHeight: '100vh',
+          backgroundColor: 'var(--md-sys-color-surface)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '20px'
+        }}
+      >
+        <div
           style={{
             width: '100%',
-            maxWidth: '420px',
+            maxWidth: '430px',
             backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
             borderRadius: 'var(--md-shape-xl)',
             border: '1px solid var(--md-sys-color-outline-variant)',
-            padding: '36px 28px',
+            padding: '32px 24px',
             boxShadow: 'var(--md-elevation-3)',
             textAlign: 'center'
           }}
@@ -362,49 +415,145 @@ export default function AdminDashboard({
             style={{
               fontSize: '13px',
               color: 'var(--md-sys-color-outline)',
-              marginBottom: '22px',
+              marginBottom: '20px',
               lineHeight: 1.5
             }}
           >
-            Enter your 4-digit Boutique PIN to manage orders, verify UPI transfers, and update
-            catalog inventory.
+            Sign in with your Boutique Admin credentials to manage orders, verify UPI transfers, and
+            update catalog inventory.
           </p>
 
-          {isPinConfigured ? (
-            <form
-              onSubmit={handleUnlock}
-              style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
+          {adminUser?.email && (
+            <div
+              style={{
+                backgroundColor: '#fff8e1',
+                border: '1px solid #ffe082',
+                borderRadius: 'var(--md-shape-md)',
+                padding: '10px 12px',
+                fontSize: '12px',
+                color: '#8d6e00',
+                marginBottom: '16px',
+                textAlign: 'left',
+                lineHeight: 1.45
+              }}
             >
-              <input
-                type="password"
-                maxLength={8}
-                placeholder="Enter Admin PIN"
-                value={pinInput}
-                onChange={(e) => {
-                  setPinInput(e.target.value);
-                  setPinError('');
-                }}
-                autoFocus
-                style={{
-                  padding: '13px',
-                  textAlign: 'center',
-                  borderRadius: 'var(--md-shape-md)',
-                  border: '2px solid var(--md-sys-color-primary)',
-                  fontSize: '20px',
-                  letterSpacing: '8px',
-                  fontWeight: '700',
-                  outline: 'none'
-                }}
-              />
+              Currently signed in on storefront as <strong>{adminUser.email}</strong> (customer
+              account). Sign in with your Admin credentials below to switch session.
+            </div>
+          )}
 
-              {pinError && (
-                <div style={{ fontSize: '12px', color: '#c62828', fontWeight: '600' }}>
-                  {pinError}
+          {adminConfigured ? (
+            <form
+              onSubmit={handleAdminSignIn}
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '12px',
+                textAlign: 'left'
+              }}
+            >
+              <div>
+                <label
+                  style={{
+                    fontSize: '12px',
+                    fontWeight: '600',
+                    display: 'block',
+                    marginBottom: '6px',
+                    color: 'var(--md-sys-color-on-surface)'
+                  }}
+                >
+                  Admin Username or Email
+                </label>
+                <input
+                  type="text"
+                  autoComplete="username"
+                  placeholder={allowedEmails[0] || 'admin or admin@saritafashions.com'}
+                  value={usernameInput}
+                  onChange={(e) => {
+                    setUsernameInput(e.target.value);
+                    setAuthError('');
+                  }}
+                  autoFocus
+                  style={inputStyle}
+                />
+                {resolvedPreview && (
+                  <div
+                    style={{
+                      fontSize: '11px',
+                      color: 'var(--md-sys-color-outline)',
+                      marginTop: '4px'
+                    }}
+                  >
+                    Signing in as <code>{resolvedPreview}</code>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label
+                  style={{
+                    fontSize: '12px',
+                    fontWeight: '600',
+                    display: 'block',
+                    marginBottom: '6px',
+                    color: 'var(--md-sys-color-on-surface)'
+                  }}
+                >
+                  Password
+                </label>
+                <div style={{ position: 'relative' }}>
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    placeholder="Enter Admin Password"
+                    value={passwordInput}
+                    onChange={(e) => {
+                      setPasswordInput(e.target.value);
+                      setAuthError('');
+                    }}
+                    style={{ ...inputStyle, paddingRight: '58px' }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    style={{
+                      position: 'absolute',
+                      right: '8px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      background: 'none',
+                      border: 'none',
+                      fontSize: '11px',
+                      fontWeight: '700',
+                      color: 'var(--md-sys-color-primary)',
+                      cursor: 'pointer',
+                      padding: '4px 6px'
+                    }}
+                  >
+                    {showPassword ? 'Hide' : 'Show'}
+                  </button>
+                </div>
+              </div>
+
+              {authError && (
+                <div
+                  style={{
+                    fontSize: '12px',
+                    color: '#c62828',
+                    fontWeight: '600',
+                    backgroundColor: '#ffebee',
+                    padding: '9px 12px',
+                    borderRadius: 'var(--md-shape-sm)',
+                    border: '1px solid #ffcdd2'
+                  }}
+                >
+                  {authError}
                 </div>
               )}
 
               <button
                 type="submit"
+                disabled={isSigningIn}
                 style={{
                   backgroundColor: 'var(--md-sys-color-primary)',
                   color: '#ffffff',
@@ -413,11 +562,13 @@ export default function AdminDashboard({
                   borderRadius: 'var(--md-shape-full)',
                   fontWeight: '600',
                   fontSize: '14px',
-                  cursor: 'pointer',
-                  boxShadow: 'var(--md-elevation-1)'
+                  cursor: isSigningIn ? 'not-allowed' : 'pointer',
+                  opacity: isSigningIn ? 0.75 : 1,
+                  boxShadow: 'var(--md-elevation-1)',
+                  marginTop: '4px'
                 }}
               >
-                Sign In to Admin
+                {isSigningIn ? 'Verifying Credentials...' : 'Sign In to Admin'}
               </button>
             </form>
           ) : (
@@ -429,13 +580,15 @@ export default function AdminDashboard({
                 borderRadius: 'var(--md-shape-md)',
                 fontSize: '12px',
                 color: '#8d6e00',
-                lineHeight: 1.5
+                lineHeight: 1.5,
+                textAlign: 'left'
               }}
             >
-              <strong>Admin PIN Not Configured</strong>
+              <strong>Admin Authentication Not Configured</strong>
               <div style={{ marginTop: '4px' }}>
-                Add <code>VITE_ADMIN_PIN</code> to your <code>.env</code> file or Netlify
-                Environment Variables to unlock <code>/admin</code>.
+                Add <code>VITE_ADMIN_EMAIL</code> and Firebase config keys to your <code>.env</code>{' '}
+                or Netlify Environment Variables, then create that user in Firebase Console &rarr;
+                Authentication &rarr; Users.
               </div>
             </div>
           )}
@@ -604,7 +757,7 @@ export default function AdminDashboard({
           </button>
 
           <button
-            onClick={handleLock}
+            onClick={handleAdminSignOut}
             style={{
               padding: '9px 14px',
               borderRadius: 'var(--md-shape-full)',
@@ -620,8 +773,8 @@ export default function AdminDashboard({
               gap: '7px'
             }}
           >
-            <Icon name="lock" size={14} />
-            <span>Lock Admin</span>
+            <Icon name="logout" size={14} />
+            <span>Sign Out</span>
           </button>
         </div>
       </aside>

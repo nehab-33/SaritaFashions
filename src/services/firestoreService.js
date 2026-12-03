@@ -216,6 +216,63 @@ export function subscribeToOrders(onUpdate, onError) {
   );
 }
 
+/**
+ * Subscribes only to the current shopper's orders (device order IDs via doc `get` +
+ * signed-in customer email query) so storefront works cleanly under strict Firestore rules.
+ */
+export function subscribeToCustomerOrders({ orderIds = [], customerEmail = '' }, onUpdate) {
+  if (!isFirestoreAvailable()) return () => {};
+
+  const orderMap = new Map();
+  const emitMerged = () => {
+    const merged = Array.from(orderMap.values()).sort((a, b) =>
+      String(b.date || '').localeCompare(String(a.date || ''))
+    );
+    onUpdate(merged);
+  };
+
+  const unsubscribers = [];
+
+  orderIds
+    .filter(Boolean)
+    .slice(0, 25)
+    .forEach((orderId) => {
+      const unsubDoc = onSnapshot(
+        doc(db, ORDERS_COLLECTION, orderId),
+        (snap) => {
+          if (snap.exists()) {
+            orderMap.set(snap.id, { ...snap.data(), orderId: snap.id });
+            emitMerged();
+          }
+        },
+        () => {}
+      );
+      unsubscribers.push(unsubDoc);
+    });
+
+  if (customerEmail) {
+    const emailQuery = query(
+      collection(db, ORDERS_COLLECTION),
+      where('customerEmail', '==', customerEmail)
+    );
+    const unsubEmail = onSnapshot(
+      emailQuery,
+      (snapshot) => {
+        snapshot.docs.forEach((d) => {
+          orderMap.set(d.id, { ...d.data(), orderId: d.id });
+        });
+        emitMerged();
+      },
+      () => {}
+    );
+    unsubscribers.push(unsubEmail);
+  }
+
+  return () => {
+    unsubscribers.forEach((fn) => fn());
+  };
+}
+
 export async function saveOrderToDb(order) {
   if (!isFirestoreAvailable() || !order?.orderId) return;
   const nowIso = new Date().toISOString();
@@ -265,12 +322,13 @@ export async function upsertCustomerToDb(userData) {
   );
 }
 
-export async function syncCustomerBagAndWishlistToDb(phone, { cart, wishlist }) {
+export async function syncCustomerBagAndWishlistToDb(phone, { cart, wishlist, authUid }) {
   const cleanPhone = normalizeIndianPhone(phone);
   if (!isFirestoreAvailable() || cleanPhone.length < 10) return;
   await setDoc(
     doc(db, CUSTOMERS_COLLECTION, cleanPhone),
     stripUndefined({
+      authUid,
       cart,
       wishlist,
       updatedAt: new Date().toISOString()

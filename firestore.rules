@@ -2,25 +2,51 @@ rules_version = '2';
 
 // Sarita Fashions Cloud Firestore Security Rules
 // Copy & publish these rules in Firebase Console -> Firestore Database -> Rules.
-// Note: Storefront catalog/settings/orders sync directly via client SDK on the Spark free tier.
-// If you later switch /admin from PIN auth to Firebase Authentication Admin claims,
-// restrict write access on /products and /settings to request.auth.token.admin == true.
+// Admin identity matches the Email/Password admin user created in Firebase Console Authentication.
+// Update 'admin@saritafashions.com' below if you use a different admin email in VITE_ADMIN_EMAIL.
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'admin@saritafashions.com';
+    }
+
     match /products/{productId} {
-      allow read, write: if true;
+      allow read: if true;
+      allow write: if isAdmin();
     }
 
     match /settings/{settingId} {
-      allow read, write: if true;
+      allow read: if true;
+      allow write: if isAdmin();
     }
 
     match /orders/{orderId} {
-      allow read, write: if true;
+      allow create: if request.resource.data.orderId is string
+        && request.resource.data.totalAmount is number
+        && request.resource.data.totalAmount > 0;
+      allow get: if isAdmin()
+        || resource.data.orderId is string;
+      allow list: if isAdmin()
+        || (request.auth != null && resource.data.customerEmail == request.auth.token.email);
+      allow update, delete: if isAdmin();
     }
 
     match /customers/{phone} {
-      allow read, write: if true;
+      allow get: if isAdmin()
+        || (request.auth != null && (
+          resource == null
+          || resource.data.authUid == request.auth.uid
+          || resource.data.emailLower == request.auth.token.email.lower()
+        ));
+      allow list: if isAdmin()
+        || (request.auth != null && resource.data.emailLower == request.auth.token.email.lower());
+      allow create, update: if isAdmin()
+        || (request.auth != null && (
+          request.resource.data.authUid == request.auth.uid
+          || (resource != null && resource.data.authUid == request.auth.uid)
+        ));
+      allow delete: if isAdmin();
     }
   }
 }

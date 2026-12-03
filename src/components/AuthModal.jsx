@@ -59,6 +59,7 @@ export default function AuthModal({
       let gName = '';
       let gEmail = '';
       let gPhoto = '';
+      let gUid = '';
 
       if (isFirebaseConfigured) {
         const result = await signInWithGoogle();
@@ -66,6 +67,7 @@ export default function AuthModal({
         gName = user.displayName || 'Customer';
         gEmail = user.email || '';
         gPhoto = user.photoURL || '';
+        gUid = user.uid || '';
       } else {
         // Smooth dev fallback if Firebase keys aren't set in .env yet
         gName = 'Priya Sharma';
@@ -90,13 +92,16 @@ export default function AuthModal({
 
       if (existingUser && existingUser.phone) {
         // Already registered with phone number -> Direct login!
-        await onLogin({ phone: existingUser.phone, customer: existingUser });
+        const updatedCustomer = gUid
+          ? { ...existingUser, authUid: gUid, email: gEmail || existingUser.email }
+          : existingUser;
+        await onLogin({ phone: existingUser.phone, customer: updatedCustomer });
         setIsLoading(false);
         setStage('profile');
         onClose();
       } else {
         // First-time Google user -> Mandatory Phone Number Collection!
-        setGoogleUser({ name: gName, email: gEmail, photoURL: gPhoto });
+        setGoogleUser({ name: gName, email: gEmail, photoURL: gPhoto, authUid: gUid });
         setIsLoading(false);
         setStage('phone_setup');
       }
@@ -145,6 +150,7 @@ export default function AuthModal({
         // Merge Google info with existing phone record
         const merged = {
           ...existing,
+          authUid: googleUser?.authUid || existing.authUid || '',
           email: googleUser?.email || existing.email,
           name: existing.name || googleUser?.name,
           photoURL: googleUser?.photoURL || existing.photoURL
@@ -154,6 +160,7 @@ export default function AuthModal({
         // Create fresh user profile with Google verified name/email + Phone
         const newCustomer = {
           id: `CID-${Math.floor(1000 + Math.random() * 9000)}`,
+          authUid: googleUser?.authUid || '',
           name: googleUser?.name || 'Customer',
           email: googleUser?.email || '',
           phone: cleanPhone,

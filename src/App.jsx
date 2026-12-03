@@ -12,6 +12,12 @@ import Icon from './components/Icon';
 import { PRODUCTS } from './data/products';
 import { getDefaultStoreSettings, buildWhatsAppUrl } from './config/storeConfig';
 import {
+  isAdminUser,
+  isFirebaseConfigured,
+  signOutAdmin,
+  subscribeToAuthState
+} from './services/firebase';
+import {
   ensureInitialProductsSeeded,
   ensureInitialStoreSettingsSeeded,
   findCustomerByPhoneFromDb,
@@ -21,6 +27,7 @@ import {
   saveOrderToDb,
   saveProductToDb,
   saveStoreSettingsToDb,
+  subscribeToCustomerOrders,
   subscribeToCustomers,
   subscribeToOrders,
   subscribeToProducts,
@@ -165,6 +172,22 @@ export default function App() {
   );
   const [dbError, setDbError] = useState('');
 
+  // Firebase Auth state (used for Admin authentication & verified customer queries)
+  const [firebaseUser, setFirebaseUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(() => isFirebaseConfigured);
+
+  useEffect(() => {
+    if (!isFirebaseConfigured) {
+      return undefined;
+    }
+    return subscribeToAuthState((user) => {
+      setFirebaseUser(user);
+      setAuthLoading(false);
+    });
+  }, []);
+
+  const isAdminAuthenticated = isAdminUser(firebaseUser);
+
   // Sync orders to localStorage
   useEffect(() => {
     try {
@@ -182,7 +205,20 @@ export default function App() {
     }
   }, [myOrderIds]);
 
-  // Seed & subscribe to Firestore real-time collections (products, settings, orders)
+  // Seed initial catalog & settings once authenticated as Admin
+  useEffect(() => {
+    if (!isFirestoreAvailable() || !isAdminAuthenticated) {
+      return;
+    }
+    ensureInitialProductsSeeded(PRODUCTS).catch((err) => {
+      console.warn('Could not seed default products:', err);
+    });
+    ensureInitialStoreSettingsSeeded(DEFAULT_STORE_SETTINGS).catch((err) => {
+      console.warn('Could not seed default store settings:', err);
+    });
+  }, [isAdminAuthenticated]);
+
+  // Subscribe to public storefront catalog & store settings from Firestore
   useEffect(() => {
     if (!isFirestoreAvailable()) {
       return undefined;
@@ -195,9 +231,6 @@ export default function App() {
       setDbStatus('error');
       setDbError(err?.message || 'Unable to sync with Cloud Firestore.');
     };
-
-    ensureInitialProductsSeeded(PRODUCTS).catch(handleDbError);
-    ensureInitialStoreSettingsSeeded(DEFAULT_STORE_SETTINGS).catch(handleDbError);
 
     const unsubProducts = subscribeToProducts((cloudProducts) => {
       if (cancelled) return;
@@ -215,35 +248,67 @@ export default function App() {
       setStoreSettings({ ...DEFAULT_STORE_SETTINGS, ...cloudSettings });
     }, handleDbError);
 
-    const unsubOrders = subscribeToOrders((cloudOrders) => {
-      if (cancelled) return;
-      setDbStatus('live');
-      setDbError('');
-      setOrders(cloudOrders);
-    }, handleDbError);
-
     return () => {
       cancelled = true;
       unsubProducts();
       unsubSettings();
-      unsubOrders();
     };
   }, []);
 
-  // Subscribe to registered customers only inside Admin workspace
+  // Subscribe to Admin-wide orders/customers when authenticated as Admin,
+  // or scoped customer orders only on Storefront.
   useEffect(() => {
-    if (!isAdminRoute || !isFirestoreAvailable()) {
+    if (!isFirestoreAvailable()) {
       return undefined;
     }
-    return subscribeToCustomers(
-      (cloudCustomers) => {
-        setCustomers(cloudCustomers);
-      },
-      (err) => {
-        console.warn('Firestore customers subscription issue:', err);
+
+    let cancelled = false;
+    if (isAdminRoute && isAdminAuthenticated) {
+      const unsubAllOrders = subscribeToOrders(
+        (cloudOrders) => {
+          if (cancelled) return;
+          setDbStatus('live');
+          setDbError('');
+          setOrders(cloudOrders);
+        },
+        (err) => {
+          if (cancelled) return;
+          console.error('Firestore orders sync error:', err);
+          setDbStatus('error');
+          setDbError(err?.message || 'Unable to sync orders with Cloud Firestore.');
+        }
+      );
+
+      const unsubAllCustomers = subscribeToCustomers(
+        (cloudCustomers) => {
+          if (!cancelled) setCustomers(cloudCustomers);
+        },
+        (err) => {
+          console.warn('Firestore customers subscription issue:', err);
+        }
+      );
+
+      return () => {
+        cancelled = true;
+        unsubAllOrders();
+        unsubAllCustomers();
+      };
+    }
+
+    const activeCustomerEmail =
+      firebaseUser?.email && !isAdminAuthenticated ? firebaseUser.email : '';
+    const unsubMyOrders = subscribeToCustomerOrders(
+      { orderIds: myOrderIds, customerEmail: activeCustomerEmail },
+      (scopedOrders) => {
+        if (!cancelled) setOrders(scopedOrders);
       }
     );
-  }, [isAdminRoute]);
+
+    return () => {
+      cancelled = true;
+      unsubMyOrders();
+    };
+  }, [isAdminRoute, isAdminAuthenticated, myOrderIds, firebaseUser?.email]);
 
   // Handle new order placed (from UPI or COD)
   const handleOrderCompleted = (newOrder) => {
@@ -428,6 +493,9 @@ export default function App() {
 
   const handleLogout = () => {
     setCurrentUser(null);
+    if (!isAdminAuthenticated) {
+      signOutAdmin().catch(() => {});
+    }
     showToast('Logged out successfully');
   };
 
@@ -455,10 +523,11 @@ export default function App() {
     if (currentUser?.phone) {
       syncCustomerBagAndWishlistToDb(currentUser.phone, {
         cart: cartItems,
-        wishlist
+        wishlist,
+        authUid: firebaseUser?.uid || currentUser?.authUid
       }).catch(() => {});
     }
-  }, [cartItems, currentUser?.phone, wishlist]);
+  }, [cartItems, currentUser?.phone, currentUser?.authUid, firebaseUser?.uid, wishlist]);
 
   // Persist wishlist to localStorage on change
   useEffect(() => {
@@ -577,6 +646,9 @@ export default function App() {
           customers={customers}
           dbStatus={dbStatus}
           dbError={dbError}
+          adminUser={firebaseUser}
+          isAdminAuthenticated={isAdminAuthenticated}
+          authLoading={authLoading}
           onShowToast={showToast}
         />
       </>
