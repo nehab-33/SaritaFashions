@@ -21,7 +21,7 @@ A modern, mobile-first boutique e-commerce web application & PWA for Indian ethn
 - **Firebase Email/Password Auth:** Protected by server-verified Firebase Authentication (`VITE_ADMIN_EMAIL` whitelist; supports username or full email sign-in).
 - **Overview Dashboard:** Gross revenue, active fulfillments, pending UPI verifications, live stock counts, and Firestore connection status.
 - **Orders & Dispatch:** Search and filter (`All`, `Unverified UPI`, `COD`, `Active`, `Delivered`, `Cancelled`), verify UPI UTR transfers, update fulfillment stages, and attach courier name + AWB tracking numbers.
-- **Catalog & Stock Control:** Add new outfits, edit pricing/MRP/badges inline, toggle `In Stock` / `Sold Out`, or reset catalog defaults in Firestore.
+- **Catalog & Stock Control:** Add new outfits with Cloudinary photo upload, edit pricing/MRP/badges/photos inline, toggle `In Stock` / `Sold Out`, or delete products directly in Firestore.
 - **Customers Directory:** View registered customers, saved delivery addresses, active bag/wishlist counts, and lifetime spend.
 - **Store & UPI Settings:** Update UPI VPA, merchant display name, and stylist WhatsApp number dynamically across the storefront with live test QR preview.
 
@@ -43,14 +43,15 @@ A modern, mobile-first boutique e-commerce web application & PWA for Indian ethn
 │   └── telegram-order.js       # Serverless Telegram order notification handler
 ├── public/
 │   ├── icons/                  # PWA manifest icons (192, 512, maskable-512)
-│   ├── images/                 # Brand logo & product photography
+│   ├── images/                 # Brand logo (product photos hosted via Cloudinary CDN)
 │   ├── manifest.webmanifest    # PWA configuration
 │   └── sw.js                   # Service worker (network-first navigation, static cache)
 ├── src/
 │   ├── components/             # Storefront UI, drawers, modals, AdminDashboard, Icon
 │   ├── config/storeConfig.js   # Env-driven defaults & WhatsApp URL helper
-│   ├── data/                   # Default catalog seed & order stages
+│   ├── data/                   # Order tracking stages
 │   ├── services/
+│   │   ├── cloudinaryService.js # Unsigned Cloudinary photo upload & auto WebP optimization
 │   │   ├── firebase.js         # Firebase App, Google OAuth, Admin Email/Password Auth
 │   │   ├── firestoreService.js # Real-time Firestore sync (products, orders, customers, settings)
 │   │   └── telegramService.js  # Order alert formatting & dispatch
@@ -89,6 +90,10 @@ A modern, mobile-first boutique e-commerce web application & PWA for Indian ethn
    VITE_FIREBASE_STORAGE_BUCKET=...
    VITE_FIREBASE_MESSAGING_SENDER_ID=...
    VITE_FIREBASE_APP_ID=...
+
+   # Cloudinary Free Image CDN (optional for direct uploads in /admin)
+   VITE_CLOUDINARY_CLOUD_NAME=...
+   VITE_CLOUDINARY_UPLOAD_PRESET=...
    ```
 
 3. **Start the development server**

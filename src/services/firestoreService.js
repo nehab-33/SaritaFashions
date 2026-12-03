@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -8,8 +9,7 @@ import {
   orderBy,
   query,
   setDoc,
-  where,
-  writeBatch
+  where
 } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from './firebase';
 
@@ -51,31 +51,6 @@ export function normalizeIndianPhone(phone) {
 // ============================================================================
 // 1. CATALOG PRODUCTS
 // ============================================================================
-
-export async function ensureInitialProductsSeeded(defaultProducts) {
-  if (!isFirestoreAvailable() || !Array.isArray(defaultProducts) || defaultProducts.length === 0) {
-    return;
-  }
-  const productsRef = collection(db, PRODUCTS_COLLECTION);
-  const existing = await getDocs(query(productsRef, limit(1)));
-  if (!existing.empty) return;
-
-  const batch = writeBatch(db);
-  const nowIso = new Date().toISOString();
-  defaultProducts.forEach((product, idx) => {
-    const docRef = doc(db, PRODUCTS_COLLECTION, product.id);
-    batch.set(
-      docRef,
-      stripUndefined({
-        ...product,
-        sortOrder: idx,
-        createdAt: nowIso,
-        updatedAt: nowIso
-      })
-    );
-  });
-  await batch.commit();
-}
 
 export function subscribeToProducts(onUpdate, onError) {
   if (!isFirestoreAvailable()) return () => {};
@@ -124,31 +99,9 @@ export async function updateProductInDb(productId, updates) {
   );
 }
 
-export async function resetProductsInDb(defaultProducts) {
-  if (!isFirestoreAvailable() || !Array.isArray(defaultProducts)) return;
-  const snapshot = await getDocs(collection(db, PRODUCTS_COLLECTION));
-  const defaultIds = new Set(defaultProducts.map((p) => p.id));
-  const batch = writeBatch(db);
-  const nowIso = new Date().toISOString();
-
-  snapshot.docs.forEach((d) => {
-    if (!defaultIds.has(d.id)) {
-      batch.delete(d.ref);
-    }
-  });
-
-  defaultProducts.forEach((product, idx) => {
-    batch.set(
-      doc(db, PRODUCTS_COLLECTION, product.id),
-      stripUndefined({
-        ...product,
-        sortOrder: idx,
-        updatedAt: nowIso
-      })
-    );
-  });
-
-  await batch.commit();
+export async function deleteProductFromDb(productId) {
+  if (!isFirestoreAvailable() || !productId) return;
+  await deleteDoc(doc(db, PRODUCTS_COLLECTION, productId));
 }
 
 // ============================================================================

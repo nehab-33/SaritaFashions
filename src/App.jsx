@@ -9,7 +9,6 @@ import OrderSuccessModal from './components/OrderSuccessModal';
 import OrdersDrawer from './components/OrdersDrawer';
 import AdminDashboard from './components/AdminDashboard';
 import Icon from './components/Icon';
-import { PRODUCTS } from './data/products';
 import { getDefaultStoreSettings, buildWhatsAppUrl } from './config/storeConfig';
 import {
   isAdminUser,
@@ -18,12 +17,11 @@ import {
   subscribeToAuthState
 } from './services/firebase';
 import {
-  ensureInitialProductsSeeded,
+  deleteProductFromDb,
   ensureInitialStoreSettingsSeeded,
   findCustomerByPhoneFromDb,
   isFirestoreAvailable,
   normalizeIndianPhone,
-  resetProductsInDb,
   saveOrderToDb,
   saveProductToDb,
   saveStoreSettingsToDb,
@@ -105,15 +103,16 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [toastMessage, setToastMessage] = useState('');
 
-  // Dynamic Catalog Products (persisted in localStorage, controlled via Admin Dashboard)
+  // Dynamic Catalog Products (loaded from Cloud Firestore + cached locally)
   const [products, setProducts] = useState(() => {
     try {
       const saved = localStorage.getItem('sarita_products');
-      return saved ? JSON.parse(saved) : PRODUCTS;
+      return saved ? JSON.parse(saved) : [];
     } catch {
-      return PRODUCTS;
+      return [];
     }
   });
+  const [isCatalogLoading, setIsCatalogLoading] = useState(() => isFirestoreAvailable());
 
   useEffect(() => {
     try {
@@ -205,14 +204,11 @@ export default function App() {
     }
   }, [myOrderIds]);
 
-  // Seed initial catalog & settings once authenticated as Admin
+  // Seed initial store settings once authenticated as Admin
   useEffect(() => {
     if (!isFirestoreAvailable() || !isAdminAuthenticated) {
       return;
     }
-    ensureInitialProductsSeeded(PRODUCTS).catch((err) => {
-      console.warn('Could not seed default products:', err);
-    });
     ensureInitialStoreSettingsSeeded(DEFAULT_STORE_SETTINGS).catch((err) => {
       console.warn('Could not seed default store settings:', err);
     });
@@ -230,15 +226,15 @@ export default function App() {
       console.error('Firestore sync error:', err);
       setDbStatus('error');
       setDbError(err?.message || 'Unable to sync with Cloud Firestore.');
+      setIsCatalogLoading(false);
     };
 
     const unsubProducts = subscribeToProducts((cloudProducts) => {
       if (cancelled) return;
       setDbStatus('live');
       setDbError('');
-      if (cloudProducts.length > 0) {
-        setProducts(cloudProducts);
-      }
+      setProducts(cloudProducts);
+      setIsCatalogLoading(false);
     }, handleDbError);
 
     const unsubSettings = subscribeToStoreSettings((cloudSettings) => {
@@ -361,12 +357,11 @@ export default function App() {
     });
   };
 
-  const handleResetProducts = () => {
-    const seededDefaults = PRODUCTS.map((p, idx) => ({ ...p, sortOrder: idx }));
-    setProducts(seededDefaults);
-    resetProductsInDb(PRODUCTS).catch((err) => {
-      console.error('Failed to reset products in Firestore', err);
-      showToast('Could not reset catalog in cloud');
+  const handleDeleteProduct = (productId) => {
+    setProducts((prev) => prev.filter((product) => product.id !== productId));
+    deleteProductFromDb(productId).catch((err) => {
+      console.error('Failed to delete product from Firestore', err);
+      showToast('Could not delete product from cloud');
     });
   };
 
@@ -640,7 +635,7 @@ export default function App() {
           products={products}
           onUpdateProduct={handleUpdateProduct}
           onAddProduct={handleAddProduct}
-          onResetProducts={handleResetProducts}
+          onDeleteProduct={handleDeleteProduct}
           storeSettings={storeSettings}
           onSaveStoreSettings={handleSaveStoreSettings}
           customers={customers}
@@ -749,7 +744,24 @@ export default function App() {
         </div>
 
         {/* Product Cards Grid */}
-        {filteredProducts.length === 0 ? (
+        {isCatalogLoading && products.length === 0 ? (
+          <div
+            style={{
+              textAlign: 'center',
+              padding: '60px 20px',
+              backgroundColor: 'var(--md-sys-color-surface-container-low)',
+              borderRadius: 'var(--md-shape-lg)',
+              color: 'var(--md-sys-color-outline)'
+            }}
+          >
+            <h3 style={{ fontSize: '18px', color: 'var(--md-sys-color-on-surface)' }}>
+              Loading boutique collection...
+            </h3>
+            <p style={{ fontSize: '13px', marginTop: '6px' }}>
+              Fetching latest curated pieces from Sarita Fashions.
+            </p>
+          </div>
+        ) : filteredProducts.length === 0 ? (
           <div
             style={{
               textAlign: 'center',
@@ -759,33 +771,39 @@ export default function App() {
             }}
           >
             <Icon
-              name="manage_search"
+              name={products.length === 0 ? 'bag' : 'manage_search'}
               size={48}
               color="var(--md-sys-color-outline)"
               style={{ marginBottom: '8px' }}
             />
-            <h3 style={{ fontSize: '18px', marginTop: '12px' }}>No outfits found</h3>
+            <h3 style={{ fontSize: '18px', marginTop: '12px' }}>
+              {products.length === 0 ? 'Collection coming soon' : 'No outfits found'}
+            </h3>
             <p style={{ fontSize: '13px', color: 'var(--md-sys-color-outline)', marginTop: '4px' }}>
-              Try searching for a different keyword or reset your filter.
+              {products.length === 0
+                ? 'Our curated pieces will appear here once published from boutique admin.'
+                : 'Try searching for a different keyword or reset your filter.'}
             </p>
-            <button
-              onClick={() => {
-                setSelectedCategory('All');
-                setSearchQuery('');
-              }}
-              style={{
-                marginTop: '16px',
-                padding: '8px 20px',
-                borderRadius: 'var(--md-shape-full)',
-                backgroundColor: 'var(--md-sys-color-primary)',
-                color: 'white',
-                border: 'none',
-                cursor: 'pointer',
-                fontSize: '13px'
-              }}
-            >
-              Reset All Filters
-            </button>
+            {products.length > 0 && (
+              <button
+                onClick={() => {
+                  setSelectedCategory('All');
+                  setSearchQuery('');
+                }}
+                style={{
+                  marginTop: '16px',
+                  padding: '8px 20px',
+                  borderRadius: 'var(--md-shape-full)',
+                  backgroundColor: 'var(--md-sys-color-primary)',
+                  color: 'white',
+                  border: 'none',
+                  cursor: 'pointer',
+                  fontSize: '13px'
+                }}
+              >
+                Reset All Filters
+              </button>
+            )}
           </div>
         ) : (
           <div className="sf-catalog-grid">

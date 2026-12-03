@@ -9,6 +9,11 @@ import {
   signInAdmin,
   signOutAdmin
 } from '../services/firebase';
+import {
+  isCloudinaryConfigured,
+  toOptimizedCloudinaryUrl,
+  uploadImageToCloudinary
+} from '../services/cloudinaryService';
 
 const INITIAL_NEW_PRODUCT = {
   name: '',
@@ -20,9 +25,172 @@ const INITIAL_NEW_PRODUCT = {
   price: '',
   originalPrice: '',
   badge: 'New Arrival',
-  imageUrl: '/images/products/saree-01-main.jpg',
+  imageUrl: '',
+  images: [],
   description: ''
 };
+
+function ProductPhotoManager({
+  images = [],
+  urlInput = '',
+  onUrlInputChange,
+  onAddUrl,
+  onUploadFiles,
+  onRemoveImage,
+  isUploading,
+  cloudinaryReady
+}) {
+  return (
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '10px',
+        backgroundColor: 'var(--md-sys-color-surface-container-low)',
+        padding: '12px',
+        borderRadius: 'var(--md-shape-md)',
+        border: '1px solid var(--md-sys-color-outline-variant)'
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '8px'
+        }}
+      >
+        <span style={{ fontSize: '12px', fontWeight: '700' }}>
+          Product Photos ({images.length})
+        </span>
+        <label
+          style={{
+            backgroundColor: cloudinaryReady
+              ? 'var(--md-sys-color-primary-container)'
+              : 'var(--md-sys-color-surface-container-highest)',
+            color: cloudinaryReady
+              ? 'var(--md-sys-color-on-primary-container)'
+              : 'var(--md-sys-color-outline)',
+            padding: '6px 12px',
+            borderRadius: 'var(--md-shape-full)',
+            fontSize: '11px',
+            fontWeight: '700',
+            cursor: isUploading ? 'wait' : 'pointer',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px'
+          }}
+        >
+          <Icon name="add" size={14} />
+          <span>{isUploading ? 'Uploading...' : 'Upload Photo (Cloudinary)'}</span>
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            disabled={isUploading}
+            onChange={(e) => {
+              const files = Array.from(e.target.files || []);
+              if (files.length > 0) onUploadFiles(files);
+              e.target.value = '';
+            }}
+            style={{ display: 'none' }}
+          />
+        </label>
+      </div>
+
+      {!cloudinaryReady && (
+        <div style={{ fontSize: '11px', color: 'var(--md-sys-color-outline)' }}>
+          Set <code>VITE_CLOUDINARY_CLOUD_NAME</code> &amp;{' '}
+          <code>VITE_CLOUDINARY_UPLOAD_PRESET</code> to enable direct gallery upload, or paste an
+          HTTPS image URL below.
+        </div>
+      )}
+
+      {images.length > 0 && (
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          {images.map((imgUrl, idx) => (
+            <div
+              key={`${imgUrl}-${idx}`}
+              style={{
+                position: 'relative',
+                width: '56px',
+                height: '70px',
+                borderRadius: 'var(--md-shape-sm)',
+                overflow: 'hidden',
+                border: '1px solid var(--md-sys-color-outline-variant)',
+                backgroundColor: 'var(--md-sys-color-surface)'
+              }}
+            >
+              <img
+                src={imgUrl}
+                alt={`Product preview ${idx + 1}`}
+                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+              />
+              <button
+                type="button"
+                onClick={() => onRemoveImage(idx)}
+                title="Remove photo"
+                style={{
+                  position: 'absolute',
+                  top: '2px',
+                  right: '2px',
+                  width: '18px',
+                  height: '18px',
+                  borderRadius: '50%',
+                  border: 'none',
+                  backgroundColor: 'rgba(0,0,0,0.72)',
+                  color: '#ffffff',
+                  fontSize: '11px',
+                  lineHeight: 1,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}
+              >
+                &times;
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+        <input
+          type="url"
+          placeholder="Or paste HTTPS image URL (e.g. https://res.cloudinary.com/...)"
+          value={urlInput}
+          onChange={(e) => onUrlInputChange(e.target.value)}
+          style={{
+            flex: '1 1 200px',
+            minWidth: 0,
+            padding: '8px 10px',
+            borderRadius: 'var(--md-shape-sm)',
+            border: '1px solid var(--md-sys-color-outline-variant)',
+            fontSize: '12px',
+            backgroundColor: 'var(--md-sys-color-surface-container-lowest)'
+          }}
+        />
+        <button
+          type="button"
+          onClick={onAddUrl}
+          style={{
+            padding: '8px 14px',
+            borderRadius: 'var(--md-shape-full)',
+            border: '1px solid var(--md-sys-color-outline-variant)',
+            backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+            fontSize: '12px',
+            fontWeight: '600',
+            cursor: 'pointer'
+          }}
+        >
+          Add URL
+        </button>
+      </div>
+    </div>
+  );
+}
 
 const NAV_ITEMS = [
   { id: 'overview', label: 'Overview', icon: 'dashboard' },
@@ -39,7 +207,7 @@ export default function AdminDashboard({
   products = [],
   onUpdateProduct,
   onAddProduct,
-  onResetProducts,
+  onDeleteProduct,
   storeSettings,
   onSaveStoreSettings,
   customers = [],
@@ -69,6 +237,9 @@ export default function AdminDashboard({
   const [newProduct, setNewProduct] = useState(INITIAL_NEW_PRODUCT);
   const [editingProductId, setEditingProductId] = useState(null);
   const [productDraft, setProductDraft] = useState({});
+  const [isUploadingNewImages, setIsUploadingNewImages] = useState(false);
+  const [isUploadingEditImages, setIsUploadingEditImages] = useState(false);
+  const cloudinaryReady = isCloudinaryConfigured();
 
   // Store settings draft state
   const [settingsDraft, setSettingsDraft] = useState(storeSettings);
@@ -228,12 +399,38 @@ export default function AdminDashboard({
   };
 
   // Catalog handlers
+  const handleUploadFiles = async (files, onUploadedUrls, setBusy) => {
+    if (!files || files.length === 0) return;
+    setBusy(true);
+    try {
+      const uploaded = [];
+      for (const file of files) {
+        const url = await uploadImageToCloudinary(file);
+        uploaded.push(url);
+      }
+      onUploadedUrls(uploaded);
+      if (onShowToast) {
+        onShowToast(
+          uploaded.length === 1
+            ? 'Photo uploaded to Cloudinary!'
+            : `${uploaded.length} photos uploaded to Cloudinary!`
+        );
+      }
+    } catch (error) {
+      showAlert('Photo Upload Failed', error?.message || 'Could not upload photo.', 'warning');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleStartEditProduct = (product) => {
     setEditingProductId(product.id);
     setProductDraft({
       price: product.price,
       originalPrice: product.originalPrice,
-      badge: product.badge || ''
+      badge: product.badge || '',
+      images: Array.isArray(product.images) ? [...product.images] : [],
+      imageUrlInput: ''
     });
   };
 
@@ -244,13 +441,23 @@ export default function AdminDashboard({
       showAlert('Invalid Price', 'Please enter a valid selling price.', 'warning');
       return;
     }
+    const extraUrl = (productDraft.imageUrlInput || '').trim();
+    const updatedImages = [
+      ...(productDraft.images || []),
+      ...(extraUrl ? [toOptimizedCloudinaryUrl(extraUrl)] : [])
+    ].filter(Boolean);
+    if (updatedImages.length === 0) {
+      showAlert('Product Photo Required', 'Keep or upload at least one product photo.', 'warning');
+      return;
+    }
     onUpdateProduct(productId, {
       price: parsedPrice,
       originalPrice: parsedOriginal >= parsedPrice ? parsedOriginal : parsedPrice,
-      badge: productDraft.badge.trim()
+      badge: productDraft.badge.trim(),
+      images: updatedImages
     });
     setEditingProductId(null);
-    if (onShowToast) onShowToast('Product pricing updated');
+    if (onShowToast) onShowToast('Product updated cleanly');
   };
 
   const handleCreateProduct = (e) => {
@@ -260,6 +467,20 @@ export default function AdminDashboard({
 
     if (!newProduct.name.trim() || !price || price <= 0) {
       showAlert('Missing Details', 'Please enter a product name and valid price.', 'warning');
+      return;
+    }
+
+    const extraUrl = newProduct.imageUrl.trim();
+    const productImages = [
+      ...(newProduct.images || []),
+      ...(extraUrl ? [toOptimizedCloudinaryUrl(extraUrl)] : [])
+    ].filter(Boolean);
+    if (productImages.length === 0) {
+      showAlert(
+        'Product Photo Required',
+        'Please upload at least one photo via Cloudinary or paste an HTTPS image URL.',
+        'warning'
+      );
       return;
     }
 
@@ -276,7 +497,7 @@ export default function AdminDashboard({
       badge: newProduct.badge.trim() || 'New Arrival',
       rating: 5.0,
       reviewsCount: 1,
-      images: [newProduct.imageUrl.trim() || '/images/products/saree-01-main.jpg'],
+      images: productImages,
       description:
         newProduct.description.trim() ||
         'Crafted with meticulous attention to drape, border detailing, and boutique finishing.',
@@ -1529,35 +1750,6 @@ export default function AdminDashboard({
 
                 <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                   <button
-                    onClick={() =>
-                      showAlert(
-                        'Reset Catalog?',
-                        'Restore all default curated boutique outfits and pricing?',
-                        'warning',
-                        () => {
-                          onResetProducts();
-                          if (onShowToast) onShowToast('Catalog restored to defaults');
-                        }
-                      )
-                    }
-                    style={{
-                      padding: '9px 16px',
-                      borderRadius: 'var(--md-shape-full)',
-                      border: '1px solid var(--md-sys-color-outline-variant)',
-                      backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-                      fontSize: '12px',
-                      fontWeight: '600',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px'
-                    }}
-                  >
-                    <Icon name="refresh" size={14} />
-                    <span>Reset Defaults</span>
-                  </button>
-
-                  <button
                     onClick={() => setShowAddForm(!showAddForm)}
                     style={{
                       padding: '9px 18px',
@@ -1648,13 +1840,41 @@ export default function AdminDashboard({
                     onChange={(e) => setNewProduct({ ...newProduct, tagline: e.target.value })}
                     style={inputStyle}
                   />
-                  <input
-                    type="text"
-                    placeholder="Photo URL (or /images/products/...)"
-                    value={newProduct.imageUrl}
-                    onChange={(e) => setNewProduct({ ...newProduct, imageUrl: e.target.value })}
-                    style={inputStyle}
-                  />
+                  <div style={{ gridColumn: '1 / -1' }}>
+                    <ProductPhotoManager
+                      images={newProduct.images || []}
+                      urlInput={newProduct.imageUrl}
+                      onUrlInputChange={(val) => setNewProduct({ ...newProduct, imageUrl: val })}
+                      onAddUrl={() => {
+                        const clean = newProduct.imageUrl.trim();
+                        if (!clean) return;
+                        setNewProduct((prev) => ({
+                          ...prev,
+                          images: [...(prev.images || []), toOptimizedCloudinaryUrl(clean)],
+                          imageUrl: ''
+                        }));
+                      }}
+                      onUploadFiles={(files) =>
+                        handleUploadFiles(
+                          files,
+                          (urls) =>
+                            setNewProduct((prev) => ({
+                              ...prev,
+                              images: [...(prev.images || []), ...urls]
+                            })),
+                          setIsUploadingNewImages
+                        )
+                      }
+                      onRemoveImage={(idx) =>
+                        setNewProduct((prev) => ({
+                          ...prev,
+                          images: (prev.images || []).filter((_, i) => i !== idx)
+                        }))
+                      }
+                      isUploading={isUploadingNewImages}
+                      cloudinaryReady={cloudinaryReady}
+                    />
+                  </div>
                   <button
                     type="submit"
                     style={{
@@ -1754,70 +1974,121 @@ export default function AdminDashboard({
                       {isEditing ? (
                         <div
                           style={{
+                            width: '100%',
                             display: 'flex',
-                            gap: '8px',
-                            flexWrap: 'wrap',
-                            alignItems: 'center'
+                            flexDirection: 'column',
+                            gap: '10px',
+                            marginTop: '4px'
                           }}
                         >
-                          <input
-                            type="number"
-                            value={productDraft.price}
-                            onChange={(e) =>
-                              setProductDraft({ ...productDraft, price: e.target.value })
-                            }
-                            placeholder="Price"
-                            style={{ ...inputStyle, width: '100px' }}
-                          />
-                          <input
-                            type="number"
-                            value={productDraft.originalPrice}
-                            onChange={(e) =>
-                              setProductDraft({
-                                ...productDraft,
-                                originalPrice: e.target.value
-                              })
-                            }
-                            placeholder="MRP"
-                            style={{ ...inputStyle, width: '100px' }}
-                          />
-                          <input
-                            type="text"
-                            value={productDraft.badge}
-                            onChange={(e) =>
-                              setProductDraft({ ...productDraft, badge: e.target.value })
-                            }
-                            placeholder="Badge"
-                            style={{ ...inputStyle, width: '120px' }}
-                          />
-                          <button
-                            onClick={() => handleSaveProductEdit(product.id)}
+                          <div
                             style={{
-                              padding: '8px 16px',
-                              borderRadius: 'var(--md-shape-full)',
-                              border: 'none',
-                              backgroundColor: 'var(--md-sys-color-primary)',
-                              color: '#ffffff',
-                              fontSize: '12px',
-                              fontWeight: '600',
-                              cursor: 'pointer'
+                              display: 'flex',
+                              gap: '8px',
+                              flexWrap: 'wrap',
+                              alignItems: 'center'
                             }}
                           >
-                            Save
-                          </button>
-                          <button
-                            onClick={() => setEditingProductId(null)}
-                            style={{
-                              padding: '8px 14px',
-                              borderRadius: 'var(--md-shape-full)',
-                              border: '1px solid var(--md-sys-color-outline-variant)',
-                              backgroundColor: 'transparent',
-                              fontSize: '12px',
-                              cursor: 'pointer'
+                            <input
+                              type="number"
+                              value={productDraft.price}
+                              onChange={(e) =>
+                                setProductDraft({ ...productDraft, price: e.target.value })
+                              }
+                              placeholder="Price"
+                              style={{ ...inputStyle, width: '100px' }}
+                            />
+                            <input
+                              type="number"
+                              value={productDraft.originalPrice}
+                              onChange={(e) =>
+                                setProductDraft({
+                                  ...productDraft,
+                                  originalPrice: e.target.value
+                                })
+                              }
+                              placeholder="MRP"
+                              style={{ ...inputStyle, width: '100px' }}
+                            />
+                            <input
+                              type="text"
+                              value={productDraft.badge}
+                              onChange={(e) =>
+                                setProductDraft({ ...productDraft, badge: e.target.value })
+                              }
+                              placeholder="Badge"
+                              style={{ ...inputStyle, width: '130px' }}
+                            />
+                          </div>
+
+                          <ProductPhotoManager
+                            images={productDraft.images || []}
+                            urlInput={productDraft.imageUrlInput || ''}
+                            onUrlInputChange={(val) =>
+                              setProductDraft({ ...productDraft, imageUrlInput: val })
+                            }
+                            onAddUrl={() => {
+                              const clean = (productDraft.imageUrlInput || '').trim();
+                              if (!clean) return;
+                              setProductDraft((prev) => ({
+                                ...prev,
+                                images: [...(prev.images || []), toOptimizedCloudinaryUrl(clean)],
+                                imageUrlInput: ''
+                              }));
                             }}
-                          >
-                            Cancel
-                          </button>
+                            onUploadFiles={(files) =>
+                              handleUploadFiles(
+                                files,
+                                (urls) =>
+                                  setProductDraft((prev) => ({
+                                    ...prev,
+                                    images: [...(prev.images || []), ...urls]
+                                  })),
+                                setIsUploadingEditImages
+                              )
+                            }
+                            onRemoveImage={(idx) =>
+                              setProductDraft((prev) => ({
+                                ...prev,
+                                images: (prev.images || []).filter((_, i) => i !== idx)
+                              }))
+                            }
+                            isUploading={isUploadingEditImages}
+                            cloudinaryReady={cloudinaryReady}
+                          />
+
+                          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                            <button
+                              type="button"
+                              onClick={() => handleSaveProductEdit(product.id)}
+                              style={{
+                                padding: '8px 16px',
+                                borderRadius: 'var(--md-shape-full)',
+                                border: 'none',
+                                backgroundColor: 'var(--md-sys-color-primary)',
+                                color: '#ffffff',
+                                fontSize: '12px',
+                                fontWeight: '600',
+                                cursor: 'pointer'
+                              }}
+                            >
+                              Save Changes
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingProductId(null)}
+                              style={{
+                                padding: '8px 14px',
+                                borderRadius: 'var(--md-shape-full)',
+                                border: '1px solid var(--md-sys-color-outline-variant)',
+                                backgroundColor: 'transparent',
+                                fontSize: '12px',
+                                cursor: 'pointer'
+                              }}
+                            >
+                              Cancel
+                            </button>
+                          </div>
                         </div>
                       ) : (
                         <div
@@ -1844,7 +2115,7 @@ export default function AdminDashboard({
                             }}
                           >
                             <Icon name="edit" size={14} />
-                            <span>Edit Price</span>
+                            <span>Edit Price &amp; Photos</span>
                           </button>
 
                           <button
@@ -1868,6 +2139,32 @@ export default function AdminDashboard({
                             }}
                           >
                             {inStock ? '● In Stock' : '○ Sold Out'}
+                          </button>
+
+                          <button
+                            onClick={() =>
+                              showAlert(
+                                'Delete Outfit?',
+                                `Permanently remove "${product.name}" from Cloud Firestore?`,
+                                'warning',
+                                () => {
+                                  if (onDeleteProduct) onDeleteProduct(product.id);
+                                  if (onShowToast) onShowToast(`Removed "${product.name}"`);
+                                }
+                              )
+                            }
+                            style={{
+                              padding: '7px 12px',
+                              borderRadius: 'var(--md-shape-full)',
+                              border: '1px solid #ffcdd2',
+                              backgroundColor: '#fff5f5',
+                              color: '#c62828',
+                              fontSize: '12px',
+                              fontWeight: '600',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            Delete
                           </button>
                         </div>
                       )}
