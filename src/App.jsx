@@ -353,40 +353,11 @@ export default function App() {
       />
 
       {/* Catalog & Filter Section */}
-      <main
-        id="catalog-grid"
-        style={{
-          maxWidth: '1280px',
-          margin: '0 auto',
-          padding: '24px 20px',
-          flexGrow: 1,
-          width: '100%'
-        }}
-      >
+      <main id="catalog-grid" className="sf-main-catalog">
         {/* Category Pills Navigation (Option A: Clean sub-header row) */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: '16px',
-            marginBottom: '24px',
-            paddingBottom: '16px',
-            borderBottom: '1px solid var(--md-sys-color-outline-variant)'
-          }}
-        >
+        <div className="sf-filter-bar">
           {/* Main Category Tabs */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              overflowX: 'auto',
-              paddingBottom: '2px',
-              maxWidth: '100%'
-            }}
-          >
+          <div className="sf-category-pills">
             {categories.map((cat) => {
               const isActive = selectedCategory === cat;
               return (
@@ -448,10 +419,10 @@ export default function App() {
         {/* Section Header */}
         <div
           style={{
-            marginBottom: '20px'
+            marginBottom: '16px'
           }}
         >
-          <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '24px', fontWeight: '700' }}>
+          <h2 className="sf-catalog-title">
             {selectedCategory === 'All' ? 'Curated Festive & Bridal Edit' : selectedCategory}
           </h2>
         </div>
@@ -496,13 +467,7 @@ export default function App() {
             </button>
           </div>
         ) : (
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-              gap: '24px'
-            }}
-          >
+          <div className="sf-catalog-grid">
             {filteredProducts.map((product) => (
               <ProductCard
                 key={product.id}
@@ -519,23 +484,8 @@ export default function App() {
       </main>
 
       {/* Footer */}
-      <footer
-        style={{
-          backgroundColor: 'var(--md-sys-color-surface-container-highest)',
-          borderTop: '1px solid var(--md-sys-color-outline-variant)',
-          padding: '40px 20px 24px 20px',
-          marginTop: '60px'
-        }}
-      >
-        <div
-          style={{
-            maxWidth: '1280px',
-            margin: '0 auto',
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-            gap: '32px'
-          }}
-        >
+      <footer className="sf-footer">
+        <div className="sf-footer-grid">
           <div>
             <div
               style={{

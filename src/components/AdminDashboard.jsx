@@ -563,16 +563,7 @@ export default function AdminDashboard({
         </nav>
 
         {/* Bottom Utility Actions */}
-        <div
-          style={{
-            marginTop: 'auto',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '8px',
-            paddingTop: '14px',
-            borderTop: '1px solid var(--md-sys-color-outline-variant)'
-          }}
-        >
+        <div className="admin-utility-actions">
           <button
             onClick={onBackToStore}
             style={{
@@ -621,8 +612,8 @@ export default function AdminDashboard({
       <div className="admin-main">
         {/* Top Bar */}
         <header
+          className="admin-header"
           style={{
-            padding: '18px 28px',
             borderBottom: '1px solid var(--md-sys-color-outline-variant)',
             backgroundColor: 'rgba(255, 248, 248, 0.92)',
             backdropFilter: 'blur(12px)',
@@ -671,22 +662,16 @@ export default function AdminDashboard({
         </header>
 
         {/* Workspace Container */}
-        <main style={{ padding: '28px', maxWidth: '1180px', width: '100%' }}>
+        <main className="admin-content">
           {/* TAB 1: OVERVIEW */}
           {activeTab === 'overview' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
               {/* Executive Metrics Grid */}
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-                  gap: '16px'
-                }}
-              >
+              <div className="admin-metrics-grid">
                 <div
+                  className="admin-metric-card"
                   style={{
                     backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-                    padding: '20px',
                     borderRadius: 'var(--md-shape-lg)',
                     border: '1px solid var(--md-sys-color-outline-variant)',
                     boxShadow: 'var(--md-elevation-1)'
@@ -696,11 +681,9 @@ export default function AdminDashboard({
                     Gross Order Revenue
                   </div>
                   <div
+                    className="admin-metric-value"
                     style={{
-                      fontSize: '26px',
-                      fontWeight: '700',
-                      color: 'var(--md-sys-color-primary)',
-                      marginTop: '6px'
+                      color: 'var(--md-sys-color-primary)'
                     }}
                   >
                     ₹{totalRevenue.toLocaleString('en-IN')}
@@ -717,9 +700,9 @@ export default function AdminDashboard({
                 </div>
 
                 <div
+                  className="admin-metric-card"
                   style={{
                     backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-                    padding: '20px',
                     borderRadius: 'var(--md-shape-lg)',
                     border: '1px solid var(--md-sys-color-outline-variant)',
                     boxShadow: 'var(--md-elevation-1)'
@@ -728,9 +711,7 @@ export default function AdminDashboard({
                   <div style={{ fontSize: '12px', color: 'var(--md-sys-color-outline)' }}>
                     Active Fulfillments
                   </div>
-                  <div style={{ fontSize: '26px', fontWeight: '700', marginTop: '6px' }}>
-                    {activeOrders.length}
-                  </div>
+                  <div className="admin-metric-value">{activeOrders.length}</div>
                   <div
                     style={{
                       fontSize: '11px',
@@ -743,12 +724,12 @@ export default function AdminDashboard({
                 </div>
 
                 <div
+                  className="admin-metric-card"
                   style={{
                     backgroundColor:
                       unverifiedUpiOrders.length > 0
                         ? '#fff8e1'
                         : 'var(--md-sys-color-surface-container-lowest)',
-                    padding: '20px',
                     borderRadius: 'var(--md-shape-lg)',
                     border: `1px solid ${unverifiedUpiOrders.length > 0 ? '#ffe082' : 'var(--md-sys-color-outline-variant)'}`,
                     boxShadow: 'var(--md-elevation-1)'
@@ -764,14 +745,12 @@ export default function AdminDashboard({
                     UPI Pending Verification
                   </div>
                   <div
+                    className="admin-metric-value"
                     style={{
-                      fontSize: '26px',
-                      fontWeight: '700',
                       color:
                         unverifiedUpiOrders.length > 0
                           ? '#e65100'
-                          : 'var(--md-sys-color-on-surface)',
-                      marginTop: '6px'
+                          : 'var(--md-sys-color-on-surface)'
                     }}
                   >
                     {unverifiedUpiOrders.length}
@@ -788,9 +767,9 @@ export default function AdminDashboard({
                 </div>
 
                 <div
+                  className="admin-metric-card"
                   style={{
                     backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
-                    padding: '20px',
                     borderRadius: 'var(--md-shape-lg)',
                     border: '1px solid var(--md-sys-color-outline-variant)',
                     boxShadow: 'var(--md-elevation-1)'
@@ -799,7 +778,7 @@ export default function AdminDashboard({
                   <div style={{ fontSize: '12px', color: 'var(--md-sys-color-outline)' }}>
                     Live Catalog Pieces
                   </div>
-                  <div style={{ fontSize: '26px', fontWeight: '700', marginTop: '6px' }}>
+                  <div className="admin-metric-value">
                     {inStockCount} / {products.length}
                   </div>
                   <div
@@ -818,7 +797,7 @@ export default function AdminDashboard({
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
                   gap: '20px'
                 }}
               >
@@ -1195,7 +1174,7 @@ export default function AdminDashboard({
                             borderRadius: 'var(--md-shape-md)',
                             border: '1px solid var(--md-sys-color-outline-variant)',
                             display: 'grid',
-                            gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+                            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))',
                             gap: '12px',
                             alignItems: 'end'
                           }}
@@ -1330,7 +1309,7 @@ export default function AdminDashboard({
                   </span>
                 </div>
 
-                <div style={{ display: 'flex', gap: '10px' }}>
+                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                   <button
                     onClick={() =>
                       showAlert(
@@ -1391,7 +1370,7 @@ export default function AdminDashboard({
                     borderRadius: 'var(--md-shape-lg)',
                     border: '1px solid var(--md-sys-color-outline-variant)',
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))',
                     gap: '12px',
                     boxShadow: 'var(--md-elevation-1)'
                   }}
@@ -1515,7 +1494,7 @@ export default function AdminDashboard({
                             borderRadius: 'var(--md-shape-sm)'
                           }}
                         />
-                        <div>
+                        <div style={{ minWidth: 0 }}>
                           <div style={{ fontWeight: '700', fontSize: '15px' }}>{product.name}</div>
                           <div style={{ fontSize: '12px', color: 'var(--md-sys-color-outline)' }}>
                             {product.category} &bull; {product.fabric}
@@ -1623,7 +1602,14 @@ export default function AdminDashboard({
                           </button>
                         </div>
                       ) : (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            flexWrap: 'wrap'
+                          }}
+                        >
                           <button
                             onClick={() => handleStartEditProduct(product)}
                             style={{
@@ -1679,7 +1665,7 @@ export default function AdminDashboard({
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
                 gap: '24px',
                 alignItems: 'start'
               }}

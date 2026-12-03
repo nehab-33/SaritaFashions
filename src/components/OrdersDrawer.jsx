@@ -55,8 +55,8 @@ export default function OrdersDrawer({ isOpen, onClose, orders = [], onShopNow, 
       >
         {/* Drawer Header */}
         <div
+          className="sf-drawer-header"
           style={{
-            padding: '18px 20px',
             borderBottom: '1px solid var(--md-sys-color-outline-variant)',
             display: 'flex',
             alignItems: 'center',
@@ -84,10 +84,10 @@ export default function OrdersDrawer({ isOpen, onClose, orders = [], onShopNow, 
 
         {/* Orders List Content */}
         <div
+          className="sf-drawer-body"
           style={{
             flexGrow: 1,
             overflowY: 'auto',
-            padding: '20px',
             display: 'flex',
             flexDirection: 'column',
             gap: '18px'

@@ -216,8 +216,8 @@ export default function CartDrawer({
       >
         {/* Drawer Header */}
         <div
+          className="sf-drawer-header"
           style={{
-            padding: '18px 20px',
             borderBottom: '1px solid var(--md-sys-color-outline-variant)',
             display: 'flex',
             alignItems: 'center',
@@ -245,10 +245,10 @@ export default function CartDrawer({
 
         {/* Drawer Items List */}
         <div
+          className="sf-drawer-body"
           style={{
             flexGrow: 1,
             overflowY: 'auto',
-            padding: '20px',
             display: 'flex',
             flexDirection: 'column',
             gap: '12px'
@@ -295,9 +295,9 @@ export default function CartDrawer({
                     borderRadius: 'var(--md-shape-sm)'
                   }}
                 />
-                <div style={{ flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <h4 style={{ fontSize: '13px', fontWeight: '600', maxWidth: '190px' }}>
+                <div style={{ flexGrow: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+                    <h4 style={{ fontSize: '13px', fontWeight: '600', flex: 1, minWidth: 0 }}>
                       {item.name}
                     </h4>
                     <button
@@ -422,14 +422,7 @@ export default function CartDrawer({
             )}
 
             {/* Delivery Inputs */}
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '1fr 1fr',
-                gap: '8px',
-                marginBottom: '8px'
-              }}
-            >
+            <div className="sf-form-grid-2" style={{ marginBottom: '8px' }}>
               <input
                 type="text"
                 placeholder="Full Name *"
@@ -456,14 +449,7 @@ export default function CartDrawer({
               />
             </div>
 
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '2fr 1fr',
-                gap: '8px',
-                marginBottom: '14px'
-              }}
-            >
+            <div className="sf-form-grid-addr" style={{ marginBottom: '14px' }}>
               <input
                 type="text"
                 placeholder="Delivery Address *"
@@ -504,7 +490,7 @@ export default function CartDrawer({
                 Select Payment Method:
               </label>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+              <div className="sf-form-grid-2">
                 {/* UPI Option */}
                 <div
                   onClick={() => setPaymentMethod('UPI')}

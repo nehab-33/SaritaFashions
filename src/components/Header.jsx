@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import Icon from './Icon';
 
 export default function Header({
@@ -25,11 +25,10 @@ export default function Header({
     >
       {/* Top Announcement Bar */}
       <div
+        className="sf-announcement"
         style={{
           backgroundColor: 'var(--md-sys-color-primary)',
           color: 'var(--md-sys-color-on-primary)',
-          padding: '6px 16px',
-          fontSize: '12px',
           fontWeight: '500',
           display: 'flex',
           alignItems: 'center',
@@ -40,65 +39,38 @@ export default function Header({
         }}
       >
         <Icon name="truck" size={15} color="var(--md-sys-color-on-primary)" />
-        <span>
+        <span className="sf-announcement-full">
           Free Express Shipping Across India on Orders Above ₹3,000 | Worldwide Dispatch Available
+        </span>
+        <span className="sf-announcement-mobile">
+          Free Shipping Above ₹3,000 &bull; Worldwide Dispatch
         </span>
       </div>
 
       {/* Main Navigation Bar */}
-      <div
-        style={{
-          maxWidth: '1280px',
-          margin: '0 auto',
-          padding: '12px 20px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '20px'
-        }}
-      >
+      <div className="sf-header-main">
         {/* Brand Logo */}
         <div
+          className="sf-header-brand"
           onClick={() => {
             if (onCategorySelect) onCategorySelect('All');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
-          style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '10px' }}
         >
           <img
             src="/images/logo.png"
             alt="Sarita Fashions Logo"
+            className="sf-header-logo"
             style={{
-              width: '42px',
-              height: '42px',
-              borderRadius: 'var(--md-shape-full)',
-              objectFit: 'cover',
-              border: '1px solid var(--md-sys-color-outline-variant)',
-              boxShadow: 'var(--md-elevation-1)',
-              flexShrink: 0
+              boxShadow: 'var(--md-elevation-1)'
             }}
           />
           <div>
-            <h1
-              style={{
-                fontFamily: 'var(--font-serif)',
-                fontSize: '21px',
-                fontWeight: '700',
-                letterSpacing: '0.5px',
-                color: 'var(--md-sys-color-primary)',
-                lineHeight: 1.05,
-                whiteSpace: 'nowrap'
-              }}
-            >
-              Sarita Fashions
-            </h1>
+            <h1 className="sf-header-title">Sarita Fashions</h1>
             <span
+              className="sf-header-subtitle"
               style={{
-                fontSize: '10px',
-                textTransform: 'uppercase',
-                letterSpacing: '2.2px',
                 color: 'var(--md-sys-color-on-surface-variant)',
-                fontWeight: 600,
                 display: 'block',
                 marginTop: '2px',
                 whiteSpace: 'nowrap'
@@ -110,18 +82,7 @@ export default function Header({
         </div>
 
         {/* Global Search Bar */}
-        <div
-          style={{
-            flex: '1',
-            maxWidth: '520px',
-            display: 'flex',
-            alignItems: 'center',
-            backgroundColor: 'var(--md-sys-color-surface-container-high)',
-            borderRadius: 'var(--md-shape-full)',
-            padding: '8px 16px',
-            border: '1px solid var(--md-sys-color-outline-variant)'
-          }}
-        >
+        <div className="sf-header-search">
           <Icon name="search" size={16} color="var(--md-sys-color-outline)" />
           <input
             type="text"
@@ -155,14 +116,14 @@ export default function Header({
         </div>
 
         {/* Action Controls */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div className="sf-header-actions">
           {/* User Account / Login Button */}
           <button
+            className={`sf-header-auth-btn ${currentUser ? 'sf-header-auth-btn--logged-in' : ''}`}
             onClick={onOpenAuth}
             title={currentUser ? `Profile (${currentUser.name})` : 'Sign In / Register'}
+            aria-label={currentUser ? `Profile (${currentUser.name})` : 'Sign In or Register'}
             style={{
-              height: '40px',
-              padding: currentUser ? '0 14px' : '0 12px',
               borderRadius: 'var(--md-shape-full)',
               backgroundColor: currentUser
                 ? 'var(--md-sys-color-primary-container)'
@@ -170,26 +131,30 @@ export default function Header({
               border: 'none',
               display: 'flex',
               alignItems: 'center',
+              justifyContent: 'center',
               gap: '6px',
               cursor: 'pointer',
               color: currentUser
                 ? 'var(--md-sys-color-on-primary-container)'
                 : 'var(--md-sys-color-on-surface)',
               fontWeight: '600',
-              fontSize: '12px'
+              whiteSpace: 'nowrap',
+              position: 'relative',
+              flexShrink: 0
             }}
           >
             <Icon name="user" size={17} />
-            <span>{currentUser ? currentUser.name.split(' ')[0] : 'Sign In'}</span>
+            <span className="sf-auth-label">
+              {currentUser ? currentUser.name.split(' ')[0] : 'Sign In'}
+            </span>
           </button>
 
           {/* Wishlist Button */}
           <button
+            className="sf-header-wish-btn"
             onClick={onOpenWishlist}
             title="Saved Wishlist"
             style={{
-              width: '40px',
-              height: '40px',
               borderRadius: 'var(--md-shape-full)',
               backgroundColor: 'var(--md-sys-color-surface-container-high)',
               border: 'none',
@@ -198,7 +163,8 @@ export default function Header({
               justifyContent: 'center',
               color: wishlistCount > 0 ? '#d93025' : 'var(--md-sys-color-on-surface)',
               cursor: 'pointer',
-              position: 'relative'
+              position: 'relative',
+              flexShrink: 0
             }}
           >
             <Icon
@@ -232,24 +198,23 @@ export default function Header({
 
           {/* Cart Floating Pill */}
           <button
+            className="sf-header-bag-btn"
             onClick={onOpenCart}
             style={{
               backgroundColor: 'var(--md-sys-color-primary)',
               color: 'var(--md-sys-color-on-primary)',
               border: 'none',
-              padding: '8px 16px',
               borderRadius: 'var(--md-shape-full)',
               display: 'flex',
               alignItems: 'center',
-              gap: '8px',
               cursor: 'pointer',
               fontWeight: '600',
-              fontSize: '13px',
-              boxShadow: 'var(--md-elevation-1)'
+              boxShadow: 'var(--md-elevation-1)',
+              whiteSpace: 'nowrap'
             }}
           >
             <Icon name="bag" size={17} color="var(--md-sys-color-on-primary)" />
-            <span>Bag</span>
+            <span className="sf-bag-label">Bag</span>
             <span
               style={{
                 backgroundColor: 'var(--md-sys-color-primary-container)',

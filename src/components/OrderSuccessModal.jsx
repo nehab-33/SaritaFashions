@@ -24,6 +24,7 @@ export default function OrderSuccessModal({ isOpen, order, onClose, onViewOrders
 
   return (
     <div
+      className="sf-modal-overlay"
       style={{
         position: 'fixed',
         top: 0,
@@ -35,12 +36,12 @@ export default function OrderSuccessModal({ isOpen, order, onClose, onViewOrders
         zIndex: 480,
         display: 'flex',
         alignItems: 'center',
-        justifyContent: 'center',
-        padding: '20px'
+        justifyContent: 'center'
       }}
       onClick={onClose}
     >
       <div
+        className="sf-modal-card"
         style={{
           backgroundColor: 'var(--md-sys-color-surface)',
           borderRadius: 'var(--md-shape-xl)',
@@ -50,7 +51,6 @@ export default function OrderSuccessModal({ isOpen, order, onClose, onViewOrders
           overflowY: 'auto',
           boxShadow: 'var(--md-elevation-4)',
           position: 'relative',
-          padding: '28px 24px',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',

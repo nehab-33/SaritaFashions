@@ -158,15 +158,12 @@ export default function ProductCard({
         {/* Badge Pill */}
         {!isInStock ? (
           <div
+            className="sf-card-badge"
             style={{
               position: 'absolute',
-              top: '12px',
-              left: '12px',
               backgroundColor: 'rgba(50, 12, 22, 0.88)',
               color: '#ffffff',
-              fontSize: '11px',
               fontWeight: '700',
-              padding: '4px 10px',
               borderRadius: 'var(--md-shape-full)',
               letterSpacing: '0.4px',
               zIndex: 3,
@@ -178,16 +175,13 @@ export default function ProductCard({
         ) : (
           product.badge && (
             <div
+              className="sf-card-badge"
               style={{
                 position: 'absolute',
-                top: '12px',
-                left: '12px',
                 backgroundColor: 'rgba(255, 255, 255, 0.92)',
                 backdropFilter: 'blur(8px)',
                 color: 'var(--md-sys-color-primary)',
-                fontSize: '11px',
                 fontWeight: '700',
-                padding: '4px 10px',
                 borderRadius: 'var(--md-shape-full)',
                 letterSpacing: '0.4px',
                 boxShadow: '0 2px 4px rgba(0,0,0,0.08)',
@@ -202,16 +196,13 @@ export default function ProductCard({
 
         {/* Wishlist Heart Button */}
         <button
+          className="sf-card-wish"
           onClick={(e) => {
             e.stopPropagation();
             onToggleWishlist(product);
           }}
           style={{
             position: 'absolute',
-            top: '12px',
-            right: '12px',
-            width: '34px',
-            height: '34px',
             borderRadius: 'var(--md-shape-full)',
             backgroundColor: 'rgba(255, 255, 255, 0.92)',
             border: 'none',
@@ -329,109 +320,39 @@ export default function ProductCard({
       </div>
 
       {/* Card Info Content */}
-      <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', flexGrow: 1 }}>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            fontSize: '12px',
-            color: 'var(--md-sys-color-on-surface-variant)',
-            marginBottom: '6px'
-          }}
-        >
+      <div className="sf-card-info">
+        <div className="sf-card-meta">
           <span style={{ fontWeight: 600 }}>{product.category}</span>
-          <span
-            style={{
-              backgroundColor: 'var(--md-sys-color-surface-container)',
-              padding: '2px 8px',
-              borderRadius: 'var(--md-shape-sm)',
-              fontSize: '11px'
-            }}
-          >
-            {product.fabric}
-          </span>
+          <span className="sf-card-fabric">{product.fabric}</span>
         </div>
 
-        <h3
-          onClick={() => onQuickView(product)}
-          style={{
-            fontFamily: 'var(--font-serif)',
-            fontSize: '16px',
-            fontWeight: '600',
-            lineHeight: 1.3,
-            color: 'var(--md-sys-color-on-surface)',
-            cursor: 'pointer',
-            marginBottom: '4px'
-          }}
-        >
+        <h3 onClick={() => onQuickView(product)} className="sf-card-title">
           {product.name}
         </h3>
 
-        <p
-          style={{
-            fontSize: '12px',
-            color: 'var(--md-sys-color-outline)',
-            marginBottom: '12px',
-            display: '-webkit-box',
-            WebkitLineClamp: 2,
-            WebkitBoxOrient: 'vertical',
-            overflow: 'hidden'
-          }}
-        >
-          {product.tagline}
-        </p>
+        <p className="sf-card-tagline">{product.tagline}</p>
 
         {/* Price & Discount */}
-        <div
-          style={{
-            marginTop: 'auto',
-            display: 'flex',
-            alignItems: 'baseline',
-            gap: '8px',
-            marginBottom: '14px'
-          }}
-        >
-          <span
-            style={{ fontSize: '18px', fontWeight: '700', color: 'var(--md-sys-color-primary)' }}
-          >
-            ₹{product.price.toLocaleString('en-IN')}
-          </span>
-          <span
-            style={{
-              fontSize: '13px',
-              textDecoration: 'line-through',
-              color: 'var(--md-sys-color-outline)'
-            }}
-          >
-            ₹{product.originalPrice.toLocaleString('en-IN')}
-          </span>
-          <span style={{ fontSize: '11px', fontWeight: '700', color: '#188038' }}>
-            {discountPercent}% OFF
-          </span>
+        <div className="sf-card-price-row">
+          <span className="sf-card-price">₹{product.price.toLocaleString('en-IN')}</span>
+          <span className="sf-card-mrp">₹{product.originalPrice.toLocaleString('en-IN')}</span>
+          <span className="sf-card-off">{discountPercent}% OFF</span>
         </div>
 
         {/* Dual Actions: Stylist Query on WhatsApp & Add to Bag */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: waUrl ? '1fr 1fr' : '1fr',
-            gap: '8px'
-          }}
-        >
+        <div className={`sf-card-actions ${!waUrl ? 'sf-card-actions--single' : ''}`}>
           {waUrl && (
             <a
               href={waUrl}
               target="_blank"
               rel="noreferrer"
               title="Ask Stylist on WhatsApp"
+              className="sf-card-btn"
               style={{
                 backgroundColor: '#e6f7ec',
                 color: '#075e54',
                 borderRadius: 'var(--md-shape-full)',
                 textDecoration: 'none',
-                padding: '9px 10px',
-                fontSize: '12px',
                 fontWeight: '600',
                 display: 'flex',
                 alignItems: 'center',
@@ -448,6 +369,7 @@ export default function ProductCard({
           <button
             disabled={!isInStock}
             onClick={() => isInStock && onAddToCart(product)}
+            className="sf-card-btn"
             style={{
               backgroundColor: isInStock
                 ? 'var(--md-sys-color-primary-container)'
@@ -457,8 +379,6 @@ export default function ProductCard({
                 : 'var(--md-sys-color-outline)',
               border: 'none',
               borderRadius: 'var(--md-shape-full)',
-              padding: '9px 10px',
-              fontSize: '12px',
               fontWeight: '600',
               display: 'flex',
               alignItems: 'center',

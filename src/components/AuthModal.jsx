@@ -167,6 +167,7 @@ export default function AuthModal({
 
   return (
     <div
+      className="sf-modal-overlay"
       style={{
         position: 'fixed',
         top: 0,
@@ -178,12 +179,12 @@ export default function AuthModal({
         zIndex: 350,
         display: 'flex',
         alignItems: 'center',
-        justifyContent: 'center',
-        padding: '20px'
+        justifyContent: 'center'
       }}
       onClick={onClose}
     >
       <div
+        className="sf-modal-card"
         style={{
           backgroundColor: 'var(--md-sys-color-surface)',
           borderRadius: 'var(--md-shape-xl)',
@@ -192,8 +193,7 @@ export default function AuthModal({
           maxHeight: '90vh',
           overflowY: 'auto',
           boxShadow: 'var(--md-elevation-4)',
-          position: 'relative',
-          padding: '28px 24px'
+          position: 'relative'
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -372,7 +372,7 @@ export default function AuthModal({
                       fontSize: '12px'
                     }}
                   />
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                  <div className="sf-form-grid-2">
                     <input
                       type="text"
                       placeholder="City / Town"

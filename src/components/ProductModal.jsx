@@ -68,6 +68,7 @@ export default function ProductModal({ product, onClose, onAddToCart, storeSetti
 
   return (
     <div
+      className="sf-modal-overlay"
       style={{
         position: 'fixed',
         top: 0,
@@ -79,24 +80,10 @@ export default function ProductModal({ product, onClose, onAddToCart, storeSetti
         zIndex: 200,
         display: 'flex',
         alignItems: 'center',
-        justifyContent: 'center',
-        padding: '20px'
+        justifyContent: 'center'
       }}
     >
-      <div
-        style={{
-          backgroundColor: 'var(--md-sys-color-surface)',
-          borderRadius: 'var(--md-shape-xl)',
-          maxWidth: '920px',
-          width: '100%',
-          maxHeight: '90vh',
-          overflowY: 'auto',
-          position: 'relative',
-          boxShadow: 'var(--md-elevation-4)',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))'
-        }}
-      >
+      <div className="sf-product-modal-grid">
         {/* Close Button */}
         <button
           onClick={onClose}
@@ -120,29 +107,15 @@ export default function ProductModal({ product, onClose, onAddToCart, storeSetti
         </button>
 
         {/* Left Column: Draggable Image Slider Previews */}
-        <div
-          style={{
-            padding: '24px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '14px',
-            userSelect: 'none'
-          }}
-        >
+        <div className="sf-product-modal-left">
           <div
+            className="sf-product-modal-slider"
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerLeave={handlePointerLeave}
             style={{
-              width: '100%',
-              height: '440px',
-              borderRadius: 'var(--md-shape-lg)',
-              overflow: 'hidden',
-              backgroundColor: 'var(--md-sys-color-surface-container)',
-              position: 'relative',
-              cursor: isDragging ? 'grabbing' : 'grab',
-              touchAction: 'pan-y'
+              cursor: isDragging ? 'grabbing' : 'grab'
             }}
           >
             {/* Sliding Track */}
@@ -235,7 +208,7 @@ export default function ProductModal({ product, onClose, onAddToCart, storeSetti
           </div>
 
           {/* Thumbnail Strip */}
-          <div style={{ display: 'flex', gap: '10px' }}>
+          <div className="sf-product-modal-thumbs">
             {product.images.map((img, i) => (
               <div
                 key={i}
@@ -243,6 +216,7 @@ export default function ProductModal({ product, onClose, onAddToCart, storeSetti
                 style={{
                   width: '64px',
                   height: '80px',
+                  flexShrink: 0,
                   borderRadius: 'var(--md-shape-sm)',
                   overflow: 'hidden',
                   cursor: 'pointer',
@@ -265,7 +239,7 @@ export default function ProductModal({ product, onClose, onAddToCart, storeSetti
         </div>
 
         {/* Right Column: Customization & Ordering */}
-        <div style={{ padding: '28px 24px', display: 'flex', flexDirection: 'column' }}>
+        <div className="sf-product-modal-right">
           <span
             style={{
               fontSize: '12px',

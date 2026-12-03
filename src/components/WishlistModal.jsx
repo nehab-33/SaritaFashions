@@ -12,6 +12,7 @@ export default function WishlistModal({
 
   return (
     <div
+      className="sf-modal-overlay"
       style={{
         position: 'fixed',
         top: 0,
@@ -23,8 +24,7 @@ export default function WishlistModal({
         zIndex: 220,
         display: 'flex',
         alignItems: 'center',
-        justifyContent: 'center',
-        padding: '20px'
+        justifyContent: 'center'
       }}
     >
       <div
@@ -42,8 +42,8 @@ export default function WishlistModal({
       >
         {/* Header */}
         <div
+          className="sf-drawer-header"
           style={{
-            padding: '18px 24px',
             borderBottom: '1px solid var(--md-sys-color-outline-variant)',
             display: 'flex',
             alignItems: 'center',
@@ -66,8 +66,8 @@ export default function WishlistModal({
 
         {/* Content */}
         <div
+          className="sf-drawer-body"
           style={{
-            padding: '20px',
             flexGrow: 1,
             overflowY: 'auto',
             display: 'flex',
@@ -117,7 +117,7 @@ export default function WishlistModal({
                     borderRadius: 'var(--md-shape-sm)'
                   }}
                 />
-                <div style={{ flex: 1 }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
                   <h4 style={{ fontSize: '13px', fontWeight: '600' }}>{item.name}</h4>
                   <span style={{ fontSize: '11px', color: 'var(--md-sys-color-outline)' }}>
                     {item.fabric}
@@ -133,7 +133,9 @@ export default function WishlistModal({
                     ₹{item.price.toLocaleString('en-IN')}
                   </div>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <div
+                  style={{ display: 'flex', flexDirection: 'column', gap: '6px', flexShrink: 0 }}
+                >
                   <button
                     onClick={() => {
                       onAddToCart(item);
@@ -147,7 +149,8 @@ export default function WishlistModal({
                       padding: '6px 12px',
                       fontSize: '11px',
                       fontWeight: '600',
-                      cursor: 'pointer'
+                      cursor: 'pointer',
+                      whiteSpace: 'nowrap'
                     }}
                   >
                     Move to Bag
