@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import Icon from './Icon';
 import AlertDialog from './AlertDialog';
 import { signInWithGoogle, isFirebaseConfigured } from '../services/firebase';
+import { findCustomerByEmailFromDb, findCustomerByPhoneFromDb } from '../services/firestoreService';
 
 export default function AuthModal({
   isOpen,
@@ -72,15 +73,24 @@ export default function AuthModal({
         gPhoto = '';
       }
 
-      // Check if user already exists in registry by email
-      const allUsers = JSON.parse(localStorage.getItem('sarita_users_registry') || '{}');
-      const existingUser = Object.values(allUsers).find(
-        (u) => u.email && u.email.toLowerCase() === gEmail.toLowerCase()
-      );
+      // Check if user already exists in Firestore or localStorage registry by email
+      let existingUser = null;
+      try {
+        existingUser = await findCustomerByEmailFromDb(gEmail);
+      } catch (err) {
+        console.warn('Firestore customer email lookup failed, falling back to local cache', err);
+      }
+
+      if (!existingUser) {
+        const allUsers = JSON.parse(localStorage.getItem('sarita_users_registry') || '{}');
+        existingUser = Object.values(allUsers).find(
+          (u) => u.email && u.email.toLowerCase() === gEmail.toLowerCase()
+        );
+      }
 
       if (existingUser && existingUser.phone) {
         // Already registered with phone number -> Direct login!
-        onLogin({ phone: existingUser.phone });
+        await onLogin({ phone: existingUser.phone, customer: existingUser });
         setIsLoading(false);
         setStage('profile');
         onClose();
@@ -104,7 +114,7 @@ export default function AuthModal({
   };
 
   // Mandatory Phone Number Submission for New Google Users
-  const handleCompleteGoogleProfile = (e) => {
+  const handleCompleteGoogleProfile = async (e) => {
     e.preventDefault();
     const cleanPhone = phone.replace(/\D/g, '').slice(-10);
     if (cleanPhone.length !== 10) {
@@ -116,33 +126,48 @@ export default function AuthModal({
       return;
     }
 
-    // Check if phone is already registered to another account
-    const allUsers = JSON.parse(localStorage.getItem('sarita_users_registry') || '{}');
-    if (allUsers[cleanPhone]) {
-      // Merge Google info with existing phone record
-      const existing = allUsers[cleanPhone];
-      const merged = {
-        ...existing,
-        email: googleUser?.email || existing.email,
-        name: existing.name || googleUser?.name,
-        photoURL: googleUser?.photoURL || existing.photoURL
-      };
-      onSignup(merged);
-    } else {
-      // Create fresh user profile with Google verified name/email + Phone
-      const newCustomer = {
-        id: `CID-${Math.floor(1000 + Math.random() * 9000)}`,
-        name: googleUser?.name || 'Customer',
-        email: googleUser?.email || '',
-        phone: cleanPhone,
-        photoURL: googleUser?.photoURL || null,
-        address: null
-      };
-      onSignup(newCustomer);
-    }
+    setIsLoading(true);
+    try {
+      // Check if phone is already registered in Firestore or localStorage
+      let existing = null;
+      try {
+        existing = await findCustomerByPhoneFromDb(cleanPhone);
+      } catch (err) {
+        console.warn('Firestore phone lookup failed, checking local registry', err);
+      }
 
-    setStage('profile');
-    onClose();
+      if (!existing) {
+        const allUsers = JSON.parse(localStorage.getItem('sarita_users_registry') || '{}');
+        existing = allUsers[cleanPhone] || null;
+      }
+
+      if (existing) {
+        // Merge Google info with existing phone record
+        const merged = {
+          ...existing,
+          email: googleUser?.email || existing.email,
+          name: existing.name || googleUser?.name,
+          photoURL: googleUser?.photoURL || existing.photoURL
+        };
+        await onSignup(merged);
+      } else {
+        // Create fresh user profile with Google verified name/email + Phone
+        const newCustomer = {
+          id: `CID-${Math.floor(1000 + Math.random() * 9000)}`,
+          name: googleUser?.name || 'Customer',
+          email: googleUser?.email || '',
+          phone: cleanPhone,
+          photoURL: googleUser?.photoURL || null,
+          address: null
+        };
+        await onSignup(newCustomer);
+      }
+
+      setStage('profile');
+      onClose();
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   // Address Save Handler

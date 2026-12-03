@@ -1,5 +1,6 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
+import { getFirestore } from 'firebase/firestore';
 
 // Firebase configuration from environment variables (Netlify compatible)
 const firebaseConfig = {
@@ -18,9 +19,10 @@ export const isFirebaseConfigured = Boolean(
   firebaseConfig.projectId
 );
 
-// Initialize Firebase App & Auth
+// Initialize Firebase App, Auth & Firestore
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 export const auth = getAuth(app);
+export const db = isFirebaseConfigured ? getFirestore(app) : null;
 
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });

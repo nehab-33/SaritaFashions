@@ -11,8 +11,39 @@ import AdminDashboard from './components/AdminDashboard';
 import Icon from './components/Icon';
 import { PRODUCTS } from './data/products';
 import { getDefaultStoreSettings, buildWhatsAppUrl } from './config/storeConfig';
+import {
+  ensureInitialProductsSeeded,
+  ensureInitialStoreSettingsSeeded,
+  findCustomerByPhoneFromDb,
+  isFirestoreAvailable,
+  normalizeIndianPhone,
+  resetProductsInDb,
+  saveOrderToDb,
+  saveProductToDb,
+  saveStoreSettingsToDb,
+  subscribeToCustomers,
+  subscribeToOrders,
+  subscribeToProducts,
+  subscribeToStoreSettings,
+  syncCustomerBagAndWishlistToDb,
+  updateOrderInDb,
+  updateProductInDb,
+  upsertCustomerToDb
+} from './services/firestoreService';
 
 const DEFAULT_STORE_SETTINGS = getDefaultStoreSettings();
+
+const mergeUniqueById = (baseItems, incomingItems) => {
+  const seen = new Set();
+  const merged = [];
+  [...(incomingItems || []), ...(baseItems || [])].forEach((item) => {
+    if (item?.id && !seen.has(item.id)) {
+      seen.add(item.id);
+      merged.push(item);
+    }
+  });
+  return merged;
+};
 
 const isAdminPathname = () => window.location.pathname.replace(/\/+$/, '') === '/admin';
 
@@ -103,7 +134,7 @@ export default function App() {
     }
   }, [storeSettings]);
 
-  // Orders history (persisted in localStorage)
+  // Orders history (synced live with Firestore + cached in localStorage)
   const [orders, setOrders] = useState(() => {
     try {
       const saved = localStorage.getItem('sarita_orders');
@@ -112,6 +143,27 @@ export default function App() {
       return [];
     }
   });
+
+  // Order IDs created on this device so guest shoppers can still track their own orders live
+  const [myOrderIds, setMyOrderIds] = useState(() => {
+    try {
+      const saved = localStorage.getItem('sarita_my_order_ids');
+      if (saved) return JSON.parse(saved);
+      const legacyOrders = JSON.parse(localStorage.getItem('sarita_orders') || '[]');
+      return legacyOrders.map((o) => o.orderId).filter(Boolean);
+    } catch {
+      return [];
+    }
+  });
+
+  // Registered customer profiles (subscribed live for Admin CRM view)
+  const [customers, setCustomers] = useState([]);
+
+  // Cloud database connection status
+  const [dbStatus, setDbStatus] = useState(() =>
+    isFirestoreAvailable() ? 'connecting' : 'offline'
+  );
+  const [dbError, setDbError] = useState('');
 
   // Sync orders to localStorage
   useEffect(() => {
@@ -122,10 +174,86 @@ export default function App() {
     }
   }, [orders]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem('sarita_my_order_ids', JSON.stringify(myOrderIds));
+    } catch (e) {
+      console.error('Failed to sync my order IDs', e);
+    }
+  }, [myOrderIds]);
+
+  // Seed & subscribe to Firestore real-time collections (products, settings, orders)
+  useEffect(() => {
+    if (!isFirestoreAvailable()) {
+      return undefined;
+    }
+
+    let cancelled = false;
+    const handleDbError = (err) => {
+      if (cancelled) return;
+      console.error('Firestore sync error:', err);
+      setDbStatus('error');
+      setDbError(err?.message || 'Unable to sync with Cloud Firestore.');
+    };
+
+    ensureInitialProductsSeeded(PRODUCTS).catch(handleDbError);
+    ensureInitialStoreSettingsSeeded(DEFAULT_STORE_SETTINGS).catch(handleDbError);
+
+    const unsubProducts = subscribeToProducts((cloudProducts) => {
+      if (cancelled) return;
+      setDbStatus('live');
+      setDbError('');
+      if (cloudProducts.length > 0) {
+        setProducts(cloudProducts);
+      }
+    }, handleDbError);
+
+    const unsubSettings = subscribeToStoreSettings((cloudSettings) => {
+      if (cancelled) return;
+      setDbStatus('live');
+      setDbError('');
+      setStoreSettings({ ...DEFAULT_STORE_SETTINGS, ...cloudSettings });
+    }, handleDbError);
+
+    const unsubOrders = subscribeToOrders((cloudOrders) => {
+      if (cancelled) return;
+      setDbStatus('live');
+      setDbError('');
+      setOrders(cloudOrders);
+    }, handleDbError);
+
+    return () => {
+      cancelled = true;
+      unsubProducts();
+      unsubSettings();
+      unsubOrders();
+    };
+  }, []);
+
+  // Subscribe to registered customers only inside Admin workspace
+  useEffect(() => {
+    if (!isAdminRoute || !isFirestoreAvailable()) {
+      return undefined;
+    }
+    return subscribeToCustomers(
+      (cloudCustomers) => {
+        setCustomers(cloudCustomers);
+      },
+      (err) => {
+        console.warn('Firestore customers subscription issue:', err);
+      }
+    );
+  }, [isAdminRoute]);
+
   // Handle new order placed (from UPI or COD)
   const handleOrderCompleted = (newOrder) => {
-    setOrders((prev) => [newOrder, ...prev]);
+    setOrders((prev) => [newOrder, ...prev.filter((o) => o.orderId !== newOrder.orderId)]);
+    setMyOrderIds((prev) => (prev.includes(newOrder.orderId) ? prev : [newOrder.orderId, ...prev]));
     setSuccessOrder(newOrder);
+    saveOrderToDb(newOrder).catch((err) => {
+      console.error('Failed to save order to Firestore', err);
+      showToast('Order saved locally; cloud sync pending');
+    });
   };
 
   // Admin: update order tracking or UPI verification
@@ -133,6 +261,19 @@ export default function App() {
     setOrders((prev) =>
       prev.map((order) => (order.orderId === orderId ? { ...order, ...updates } : order))
     );
+    updateOrderInDb(orderId, updates).catch((err) => {
+      console.error('Failed to update order in Firestore', err);
+      showToast('Could not sync order update to cloud');
+    });
+  };
+
+  // Admin: store settings save
+  const handleSaveStoreSettings = (nextSettings) => {
+    setStoreSettings(nextSettings);
+    saveStoreSettingsToDb(nextSettings).catch((err) => {
+      console.error('Failed to save store settings to Firestore', err);
+      showToast('Could not sync store settings to cloud');
+    });
   };
 
   // Admin: catalog handlers
@@ -140,14 +281,28 @@ export default function App() {
     setProducts((prev) =>
       prev.map((product) => (product.id === productId ? { ...product, ...updates } : product))
     );
+    updateProductInDb(productId, updates).catch((err) => {
+      console.error('Failed to update product in Firestore', err);
+      showToast('Could not sync product update to cloud');
+    });
   };
 
   const handleAddProduct = (newProduct) => {
-    setProducts((prev) => [newProduct, ...prev]);
+    const productWithOrder = { ...newProduct, sortOrder: -Date.now() };
+    setProducts((prev) => [productWithOrder, ...prev]);
+    saveProductToDb(productWithOrder).catch((err) => {
+      console.error('Failed to add product to Firestore', err);
+      showToast('Could not save new product to cloud');
+    });
   };
 
   const handleResetProducts = () => {
-    setProducts(PRODUCTS);
+    const seededDefaults = PRODUCTS.map((p, idx) => ({ ...p, sortOrder: idx }));
+    setProducts(seededDefaults);
+    resetProductsInDb(PRODUCTS).catch((err) => {
+      console.error('Failed to reset products in Firestore', err);
+      showToast('Could not reset catalog in cloud');
+    });
   };
 
   // Current logged in user (persisted in localStorage)
@@ -173,29 +328,82 @@ export default function App() {
     }
   }, [currentUser]);
 
-  const handleSignup = (userData) => {
-    setCurrentUser(userData);
-    // Save to users directory in localStorage
+  const saveUserToLocalRegistry = (userData) => {
     try {
+      const cleanPhone = normalizeIndianPhone(userData?.phone);
+      if (!cleanPhone) return;
       const allUsers = JSON.parse(localStorage.getItem('sarita_users_registry') || '{}');
-      allUsers[userData.phone] = userData;
+      allUsers[cleanPhone] = userData;
       localStorage.setItem('sarita_users_registry', JSON.stringify(allUsers));
     } catch (e) {
       console.error('Failed to save to users registry', e);
     }
+  };
+
+  // Restore saved cloud bag/wishlist when a signed-in user loads
+  useEffect(() => {
+    const cleanPhone = normalizeIndianPhone(currentUser?.phone);
+    if (!cleanPhone || !isFirestoreAvailable()) return;
+
+    let cancelled = false;
+    findCustomerByPhoneFromDb(cleanPhone)
+      .then((cloudUser) => {
+        if (cancelled || !cloudUser) return;
+        if (Array.isArray(cloudUser.wishlist) && cloudUser.wishlist.length > 0) {
+          setWishlist((prev) => mergeUniqueById(prev, cloudUser.wishlist));
+        }
+        if (Array.isArray(cloudUser.cart) && cloudUser.cart.length > 0) {
+          setCartItems((prev) => (prev.length === 0 ? cloudUser.cart : prev));
+        }
+        if (cloudUser.address) {
+          setCurrentUser((prev) =>
+            prev && !prev.address ? { ...prev, address: cloudUser.address } : prev
+          );
+        }
+      })
+      .catch((err) => console.warn('Could not sync signed-in customer data from Firestore', err));
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUser?.phone]);
+
+  const handleSignup = async (userData) => {
+    setCurrentUser(userData);
+    saveUserToLocalRegistry(userData);
+    try {
+      await upsertCustomerToDb({
+        ...userData,
+        cart: cartItems,
+        wishlist
+      });
+    } catch (e) {
+      console.error('Failed to save customer profile to Firestore', e);
+    }
     showToast(`Welcome ${userData.name}! Customer ID: ${userData.id}`);
   };
 
-  const handleLogin = ({ phone }) => {
-    // Look up existing user by phone from localStorage registry
-    let existingUser = null;
-    try {
-      const allUsers = JSON.parse(localStorage.getItem('sarita_users_registry') || '{}');
-      if (allUsers[phone]) {
-        existingUser = allUsers[phone];
+  const handleLogin = async ({ phone, customer }) => {
+    const cleanPhone = normalizeIndianPhone(phone);
+    let existingUser = customer || null;
+
+    if (!existingUser && cleanPhone) {
+      try {
+        existingUser = await findCustomerByPhoneFromDb(cleanPhone);
+      } catch (e) {
+        console.warn('Firestore login lookup failed, falling back to local cache', e);
       }
-    } catch (e) {
-      console.error('Failed to read users registry', e);
+    }
+
+    if (!existingUser) {
+      try {
+        const allUsers = JSON.parse(localStorage.getItem('sarita_users_registry') || '{}');
+        if (allUsers[cleanPhone]) {
+          existingUser = allUsers[cleanPhone];
+        }
+      } catch (e) {
+        console.error('Failed to read users registry', e);
+      }
     }
 
     if (!existingUser) {
@@ -203,6 +411,17 @@ export default function App() {
     }
 
     setCurrentUser(existingUser);
+    saveUserToLocalRegistry(existingUser);
+    if (Array.isArray(existingUser.wishlist) && existingUser.wishlist.length > 0) {
+      setWishlist((prev) => mergeUniqueById(prev, existingUser.wishlist));
+    }
+    if (
+      Array.isArray(existingUser.cart) &&
+      existingUser.cart.length > 0 &&
+      cartItems.length === 0
+    ) {
+      setCartItems(existingUser.cart);
+    }
     showToast(`Welcome back, ${existingUser.name}!`);
     return { success: true };
   };
@@ -212,29 +431,34 @@ export default function App() {
     showToast('Logged out successfully');
   };
 
-  const handleSaveAddress = (address) => {
+  const handleSaveAddress = async (address) => {
     if (currentUser) {
       const updated = { ...currentUser, address };
       setCurrentUser(updated);
+      saveUserToLocalRegistry(updated);
       try {
-        const allUsers = JSON.parse(localStorage.getItem('sarita_users_registry') || '{}');
-        allUsers[currentUser.phone] = updated;
-        localStorage.setItem('sarita_users_registry', JSON.stringify(allUsers));
+        await upsertCustomerToDb(updated);
       } catch (e) {
-        console.error('Failed to update address in registry', e);
+        console.error('Failed to update address in Firestore', e);
       }
       showToast('Delivery address saved successfully');
     }
   };
 
-  // Persist cart to localStorage on change
+  // Persist cart to localStorage & Firestore customer profile on change
   useEffect(() => {
     try {
       localStorage.setItem('sarita_cart', JSON.stringify(cartItems));
     } catch (e) {
       console.error('Failed to save cart to localStorage', e);
     }
-  }, [cartItems]);
+    if (currentUser?.phone) {
+      syncCustomerBagAndWishlistToDb(currentUser.phone, {
+        cart: cartItems,
+        wishlist
+      }).catch(() => {});
+    }
+  }, [cartItems, currentUser?.phone, wishlist]);
 
   // Persist wishlist to localStorage on change
   useEffect(() => {
@@ -313,6 +537,28 @@ export default function App() {
     </div>
   ) : null;
 
+  // Filter orders visible to the current shopper (never expose other shoppers' orders)
+  const normalizedCurrentPhone = normalizeIndianPhone(currentUser?.phone);
+  const customerOrders = orders.filter((order) => {
+    if (myOrderIds.includes(order.orderId)) return true;
+    if (!currentUser) return false;
+    if (
+      normalizedCurrentPhone &&
+      normalizeIndianPhone(order.customerPhone) === normalizedCurrentPhone
+    ) {
+      return true;
+    }
+    if (currentUser.id && order.customerId === currentUser.id) return true;
+    if (
+      currentUser.email &&
+      order.customerEmail &&
+      order.customerEmail.toLowerCase() === currentUser.email.toLowerCase()
+    ) {
+      return true;
+    }
+    return false;
+  });
+
   // Dedicated full-page Admin workspace at `/admin`
   if (isAdminRoute) {
     return (
@@ -327,7 +573,10 @@ export default function App() {
           onAddProduct={handleAddProduct}
           onResetProducts={handleResetProducts}
           storeSettings={storeSettings}
-          onSaveStoreSettings={setStoreSettings}
+          onSaveStoreSettings={handleSaveStoreSettings}
+          customers={customers}
+          dbStatus={dbStatus}
+          dbError={dbError}
           onShowToast={showToast}
         />
       </>
@@ -702,7 +951,7 @@ export default function App() {
         onSignup={handleSignup}
         onLogout={handleLogout}
         onSaveAddress={handleSaveAddress}
-        orders={orders}
+        orders={customerOrders}
         onOpenOrders={() => {
           setIsAuthOpen(false);
           setIsOrdersOpen(true);
@@ -725,7 +974,7 @@ export default function App() {
       <OrdersDrawer
         isOpen={isOrdersOpen}
         onClose={() => setIsOrdersOpen(false)}
-        orders={orders}
+        orders={customerOrders}
         storeSettings={storeSettings}
         onShopNow={() => {
           setIsOrdersOpen(false);

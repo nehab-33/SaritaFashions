@@ -1,0 +1,26 @@
+rules_version = '2';
+
+// Sarita Fashions Cloud Firestore Security Rules
+// Copy & publish these rules in Firebase Console -> Firestore Database -> Rules.
+// Note: Storefront catalog/settings/orders sync directly via client SDK on the Spark free tier.
+// If you later switch /admin from PIN auth to Firebase Authentication Admin claims,
+// restrict write access on /products and /settings to request.auth.token.admin == true.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /products/{productId} {
+      allow read, write: if true;
+    }
+
+    match /settings/{settingId} {
+      allow read, write: if true;
+    }
+
+    match /orders/{orderId} {
+      allow read, write: if true;
+    }
+
+    match /customers/{phone} {
+      allow read, write: if true;
+    }
+  }
+}

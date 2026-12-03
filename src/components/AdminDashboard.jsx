@@ -21,6 +21,7 @@ const NAV_ITEMS = [
   { id: 'overview', label: 'Overview', icon: 'dashboard' },
   { id: 'orders', label: 'Orders & Dispatch', icon: 'package' },
   { id: 'catalog', label: 'Catalog & Stock', icon: 'bag' },
+  { id: 'customers', label: 'Customers', icon: 'user' },
   { id: 'settings', label: 'UPI & Store Settings', icon: 'settings' }
 ];
 
@@ -34,6 +35,9 @@ export default function AdminDashboard({
   onResetProducts,
   storeSettings,
   onSaveStoreSettings,
+  customers = [],
+  dbStatus = 'offline',
+  dbError = '',
   onShowToast
 }) {
   const expectedPin = (import.meta.env.VITE_ADMIN_PIN || '').trim();
@@ -557,6 +561,20 @@ export default function AdminDashboard({
                     {orders.length}
                   </span>
                 )}
+                {item.id === 'customers' && customers.length > 0 && (
+                  <span
+                    style={{
+                      backgroundColor: 'var(--md-sys-color-surface-container-highest)',
+                      color: 'var(--md-sys-color-on-surface)',
+                      fontSize: '10px',
+                      fontWeight: '700',
+                      padding: '2px 7px',
+                      borderRadius: 'var(--md-shape-full)'
+                    }}
+                  >
+                    {customers.length}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -643,7 +661,37 @@ export default function AdminDashboard({
             </span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <span
+              title={dbError || 'Cloud Firestore sync status'}
+              style={{
+                backgroundColor:
+                  dbStatus === 'live'
+                    ? '#e8f5e9'
+                    : dbStatus === 'error'
+                      ? '#ffebee'
+                      : 'var(--md-sys-color-surface-container-high)',
+                color:
+                  dbStatus === 'live'
+                    ? '#1b5e20'
+                    : dbStatus === 'error'
+                      ? '#c62828'
+                      : 'var(--md-sys-color-on-surface-variant)',
+                padding: '5px 11px',
+                borderRadius: 'var(--md-shape-full)',
+                fontSize: '11px',
+                fontWeight: '700'
+              }}
+            >
+              {dbStatus === 'live'
+                ? '● Firestore Cloud Live'
+                : dbStatus === 'connecting'
+                  ? '○ Connecting Firestore...'
+                  : dbStatus === 'error'
+                    ? '⚠ Firestore Rules / Sync Error'
+                    : '○ Local Mode'}
+            </span>
+
             <span
               style={{
                 backgroundColor: storeSettings.upiId ? '#e8f5e9' : '#fff8e1',
@@ -663,6 +711,23 @@ export default function AdminDashboard({
 
         {/* Workspace Container */}
         <main className="admin-content">
+          {dbStatus === 'error' && dbError && (
+            <div
+              style={{
+                backgroundColor: '#ffebee',
+                color: '#b71c1c',
+                border: '1px solid #ffcdd2',
+                borderRadius: 'var(--md-shape-md)',
+                padding: '12px 16px',
+                marginBottom: '18px',
+                fontSize: '12px',
+                lineHeight: 1.5
+              }}
+            >
+              <strong>Cloud Firestore Notice:</strong> {dbError} — Enable Cloud Firestore and
+              publish rules in Firebase Console (see <code>firestore.rules</code> in your project).
+            </div>
+          )}
           {/* TAB 1: OVERVIEW */}
           {activeTab === 'overview' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
@@ -1660,7 +1725,147 @@ export default function AdminDashboard({
             </div>
           )}
 
-          {/* TAB 4: STORE & UPI SETTINGS */}
+          {/* TAB 4: CUSTOMERS DIRECTORY (FIRESTORE) */}
+          {activeTab === 'customers' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div>
+                <h2 style={{ fontSize: '18px', fontWeight: '700', margin: 0 }}>
+                  Registered Customers ({customers.length})
+                </h2>
+                <span style={{ fontSize: '13px', color: 'var(--md-sys-color-outline)' }}>
+                  Synced profiles, saved delivery addresses, active bags &amp; wishlists from
+                  Firestore.
+                </span>
+              </div>
+
+              {customers.length === 0 ? (
+                <div
+                  style={{
+                    textAlign: 'center',
+                    padding: '50px 20px',
+                    backgroundColor: 'var(--md-sys-color-surface-container-low)',
+                    borderRadius: 'var(--md-shape-lg)',
+                    color: 'var(--md-sys-color-outline)'
+                  }}
+                >
+                  <Icon name="user" size={40} color="var(--md-sys-color-outline)" />
+                  <h4 style={{ margin: '12px 0 4px 0', color: 'var(--md-sys-color-on-surface)' }}>
+                    No Registered Customers Yet
+                  </h4>
+                  <p style={{ fontSize: '13px', margin: 0 }}>
+                    Shoppers who sign in via Google on the storefront will appear here live.
+                  </p>
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  {customers.map((cust) => {
+                    const custOrders = orders.filter(
+                      (o) =>
+                        o.customerPhoneNormalized === cust.phone ||
+                        o.customerId === cust.id ||
+                        (cust.email &&
+                          o.customerEmail &&
+                          o.customerEmail.toLowerCase() === cust.email.toLowerCase())
+                    );
+                    const totalSpend = custOrders
+                      .filter((o) => o.trackingStage !== 'Cancelled')
+                      .reduce((sum, o) => sum + (Number(o.totalAmount) || 0), 0);
+
+                    return (
+                      <div
+                        key={cust.phone}
+                        style={{
+                          backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+                          borderRadius: 'var(--md-shape-lg)',
+                          border: '1px solid var(--md-sys-color-outline-variant)',
+                          padding: '16px 18px',
+                          display: 'flex',
+                          flexWrap: 'wrap',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          gap: '12px'
+                        }}
+                      >
+                        <div style={{ minWidth: 0, flex: '1 1 240px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <strong style={{ fontSize: '15px' }}>{cust.name || 'Customer'}</strong>
+                            {cust.id && (
+                              <span
+                                style={{
+                                  fontSize: '10px',
+                                  fontWeight: '700',
+                                  backgroundColor: 'var(--md-sys-color-primary-container)',
+                                  color: 'var(--md-sys-color-on-primary-container)',
+                                  padding: '2px 8px',
+                                  borderRadius: 'var(--md-shape-full)'
+                                }}
+                              >
+                                {cust.id}
+                              </span>
+                            )}
+                          </div>
+                          <div
+                            style={{
+                              fontSize: '12px',
+                              color: 'var(--md-sys-color-outline)',
+                              marginTop: '3px'
+                            }}
+                          >
+                            +91 {cust.phone}
+                            {cust.email ? ` • ${cust.email}` : ''}
+                          </div>
+                          {cust.address?.addressLine && (
+                            <div
+                              style={{
+                                fontSize: '12px',
+                                color: 'var(--md-sys-color-on-surface-variant)',
+                                marginTop: '4px'
+                              }}
+                            >
+                              Address: {cust.address.addressLine}, {cust.address.city} -{' '}
+                              {cust.address.pincode}
+                            </div>
+                          )}
+                        </div>
+
+                        <div
+                          style={{
+                            display: 'flex',
+                            gap: '10px',
+                            flexWrap: 'wrap',
+                            fontSize: '12px'
+                          }}
+                        >
+                          <span
+                            style={{
+                              backgroundColor: 'var(--md-sys-color-surface-container)',
+                              padding: '5px 10px',
+                              borderRadius: 'var(--md-shape-sm)',
+                              fontWeight: '600'
+                            }}
+                          >
+                            {custOrders.length} Orders &bull; ₹{totalSpend.toLocaleString('en-IN')}
+                          </span>
+                          <span
+                            style={{
+                              backgroundColor: 'var(--md-sys-color-surface-container)',
+                              padding: '5px 10px',
+                              borderRadius: 'var(--md-shape-sm)'
+                            }}
+                          >
+                            Bag: {Array.isArray(cust.cart) ? cust.cart.length : 0} &bull; Saved:{' '}
+                            {Array.isArray(cust.wishlist) ? cust.wishlist.length : 0}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 5: STORE & UPI SETTINGS */}
           {activeTab === 'settings' && (
             <div
               style={{

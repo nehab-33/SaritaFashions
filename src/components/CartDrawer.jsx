@@ -100,6 +100,7 @@ export default function CartDrawer({
       customerId: currentUser?.id || 'CID-GUEST',
       customerName: customerName.trim(),
       customerPhone: customerPhone.trim(),
+      customerEmail: currentUser?.email || '',
       address: `${addressLine.trim()}, Pincode: ${deliveryPincode.trim()}`,
       items: cartItems,
       subtotal,
