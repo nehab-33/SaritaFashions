@@ -104,6 +104,7 @@ export default function ProductModal({
   return (
     <div
       className="sf-modal-overlay"
+      onClick={onClose}
       style={{
         position: 'fixed',
         top: 0,
@@ -118,14 +119,14 @@ export default function ProductModal({
         justifyContent: 'center'
       }}
     >
-      <div className="sf-product-modal-grid">
+      <div className="sf-product-modal-shell" onClick={(e) => e.stopPropagation()}>
         {/* Close Button */}
         <button
           onClick={onClose}
           style={{
             position: 'absolute',
-            top: '16px',
-            right: '16px',
+            top: '14px',
+            right: '18px',
             backgroundColor: 'var(--md-sys-color-surface-container-highest)',
             border: 'none',
             borderRadius: 'var(--md-shape-full)',
@@ -141,433 +142,448 @@ export default function ProductModal({
           <Icon name="close" size={18} color="var(--md-sys-color-on-surface)" />
         </button>
 
-        {/* Left Column: Draggable Image Slider Previews */}
-        <div className="sf-product-modal-left">
-          <div
-            className="sf-product-modal-slider"
-            onPointerDown={handlePointerDown}
-            onPointerMove={handlePointerMove}
-            onPointerUp={handlePointerUp}
-            onPointerLeave={handlePointerLeave}
-            style={{
-              cursor: isDragging ? 'grabbing' : 'grab'
-            }}
-          >
-            {/* Sliding Track */}
+        <div className="sf-product-modal-grid">
+          {/* Left Column: Draggable Image Slider Previews */}
+          <div className="sf-product-modal-left">
             <div
+              className="sf-product-modal-slider"
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerUp}
+              onPointerLeave={handlePointerLeave}
               style={{
-                width: `${totalImages * 100}%`,
-                height: '100%',
-                display: 'flex',
-                transform: `translateX(calc(-${(activeImageIndex * 100) / totalImages}% + ${dragOffset}px))`,
-                transition: isDragging ? 'none' : 'transform 0.35s cubic-bezier(0.25, 1, 0.5, 1)'
+                cursor: isDragging ? 'grabbing' : 'grab'
               }}
             >
-              {images.length === 0 ? (
-                <div
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: 'var(--md-sys-color-outline)'
-                  }}
-                >
-                  <Icon name="bag" size={44} color="var(--md-sys-color-outline)" />
-                </div>
-              ) : (
-                images.map((img, i) => (
+              {/* Sliding Track */}
+              <div
+                style={{
+                  width: `${totalImages * 100}%`,
+                  height: '100%',
+                  display: 'flex',
+                  transform: `translateX(calc(-${(activeImageIndex * 100) / totalImages}% + ${dragOffset}px))`,
+                  transition: isDragging ? 'none' : 'transform 0.35s cubic-bezier(0.25, 1, 0.5, 1)'
+                }}
+              >
+                {images.length === 0 ? (
+                  <div
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: 'var(--md-sys-color-outline)'
+                    }}
+                  >
+                    <Icon name="bag" size={44} color="var(--md-sys-color-outline)" />
+                  </div>
+                ) : (
+                  images.map((img, i) => (
+                    <div
+                      key={i}
+                      style={{
+                        width: `${100 / totalImages}%`,
+                        height: '100%',
+                        flexShrink: 0
+                      }}
+                    >
+                      <img
+                        src={img}
+                        alt={`${product.name} view ${i + 1}`}
+                        draggable={false}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          objectPosition: 'center top',
+                          pointerEvents: 'none'
+                        }}
+                      />
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Prev / Next Arrows */}
+              {totalImages > 1 && (
+                <>
+                  <button
+                    onClick={handlePrev}
+                    style={{
+                      position: 'absolute',
+                      top: '50%',
+                      left: '12px',
+                      transform: 'translateY(-50%)',
+                      width: '36px',
+                      height: '36px',
+                      borderRadius: '50%',
+                      backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                      backdropFilter: 'blur(4px)',
+                      border: 'none',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                      boxShadow: '0 2px 6px rgba(0,0,0,0.2)',
+                      zIndex: 4
+                    }}
+                  >
+                    <Icon name="chevron_left" size={18} color="#222" />
+                  </button>
+
+                  <button
+                    onClick={handleNext}
+                    style={{
+                      position: 'absolute',
+                      top: '50%',
+                      right: '12px',
+                      transform: 'translateY(-50%)',
+                      width: '36px',
+                      height: '36px',
+                      borderRadius: '50%',
+                      backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                      backdropFilter: 'blur(4px)',
+                      border: 'none',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                      boxShadow: '0 2px 6px rgba(0,0,0,0.2)',
+                      zIndex: 4
+                    }}
+                  >
+                    <Icon name="chevron_right" size={18} color="#222" />
+                  </button>
+                </>
+              )}
+            </div>
+
+            {/* Thumbnail Strip */}
+            {images.length > 0 && (
+              <div className="sf-product-modal-thumbs">
+                {images.map((img, i) => (
                   <div
                     key={i}
+                    onClick={() => setActiveImageIndex(i)}
                     style={{
-                      width: `${100 / totalImages}%`,
-                      height: '100%',
-                      flexShrink: 0
+                      width: '64px',
+                      height: '80px',
+                      flexShrink: 0,
+                      borderRadius: 'var(--md-shape-sm)',
+                      overflow: 'hidden',
+                      cursor: 'pointer',
+                      border:
+                        activeImageIndex === i
+                          ? '2px solid var(--md-sys-color-primary)'
+                          : '1px solid var(--md-sys-color-outline-variant)',
+                      opacity: activeImageIndex === i ? 1 : 0.7,
+                      transition: 'all 0.2s'
                     }}
                   >
                     <img
                       src={img}
-                      alt={`${product.name} view ${i + 1}`}
-                      draggable={false}
-                      style={{
-                        width: '100%',
-                        height: '100%',
-                        objectFit: 'cover',
-                        objectPosition: 'center top',
-                        pointerEvents: 'none'
-                      }}
+                      alt="preview"
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                     />
                   </div>
-                ))
-              )}
-            </div>
-
-            {/* Prev / Next Arrows */}
-            {totalImages > 1 && (
-              <>
-                <button
-                  onClick={handlePrev}
-                  style={{
-                    position: 'absolute',
-                    top: '50%',
-                    left: '12px',
-                    transform: 'translateY(-50%)',
-                    width: '36px',
-                    height: '36px',
-                    borderRadius: '50%',
-                    backgroundColor: 'rgba(255, 255, 255, 0.9)',
-                    backdropFilter: 'blur(4px)',
-                    border: 'none',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer',
-                    boxShadow: '0 2px 6px rgba(0,0,0,0.2)',
-                    zIndex: 4
-                  }}
-                >
-                  <Icon name="chevron_left" size={18} color="#222" />
-                </button>
-
-                <button
-                  onClick={handleNext}
-                  style={{
-                    position: 'absolute',
-                    top: '50%',
-                    right: '12px',
-                    transform: 'translateY(-50%)',
-                    width: '36px',
-                    height: '36px',
-                    borderRadius: '50%',
-                    backgroundColor: 'rgba(255, 255, 255, 0.9)',
-                    backdropFilter: 'blur(4px)',
-                    border: 'none',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer',
-                    boxShadow: '0 2px 6px rgba(0,0,0,0.2)',
-                    zIndex: 4
-                  }}
-                >
-                  <Icon name="chevron_right" size={18} color="#222" />
-                </button>
-              </>
+                ))}
+              </div>
             )}
           </div>
 
-          {/* Thumbnail Strip */}
-          {images.length > 0 && (
-            <div className="sf-product-modal-thumbs">
-              {images.map((img, i) => (
-                <div
-                  key={i}
-                  onClick={() => setActiveImageIndex(i)}
-                  style={{
-                    width: '64px',
-                    height: '80px',
-                    flexShrink: 0,
-                    borderRadius: 'var(--md-shape-sm)',
-                    overflow: 'hidden',
-                    cursor: 'pointer',
-                    border:
-                      activeImageIndex === i
-                        ? '2px solid var(--md-sys-color-primary)'
-                        : '1px solid var(--md-sys-color-outline-variant)',
-                    opacity: activeImageIndex === i ? 1 : 0.7,
-                    transition: 'all 0.2s'
-                  }}
-                >
-                  <img
-                    src={img}
-                    alt="preview"
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                  />
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Right Column: Customization & Ordering */}
-        <div className="sf-product-modal-right">
-          <span
-            style={{
-              fontSize: '12px',
-              fontWeight: '600',
-              textTransform: 'uppercase',
-              letterSpacing: '1px',
-              color: 'var(--md-sys-color-primary)'
-            }}
-          >
-            {product.category} &bull; {product.craft}
-          </span>
-
-          <h2
-            style={{
-              fontFamily: 'var(--font-serif)',
-              fontSize: '24px',
-              fontWeight: '700',
-              margin: '8px 0',
-              color: 'var(--md-sys-color-on-surface)'
-            }}
-          >
-            {product.name}
-          </h2>
-
-          <div
-            style={{ display: 'flex', alignItems: 'baseline', gap: '10px', marginBottom: '16px' }}
-          >
-            <span
-              style={{ fontSize: '24px', fontWeight: '700', color: 'var(--md-sys-color-primary)' }}
-            >
-              ₹{finalPrice.toLocaleString('en-IN')}
-            </span>
+          {/* Right Column: Customization & Ordering */}
+          <div className="sf-product-modal-right">
             <span
               style={{
-                fontSize: '15px',
-                textDecoration: 'line-through',
-                color: 'var(--md-sys-color-outline)'
+                fontSize: '12px',
+                fontWeight: '600',
+                textTransform: 'uppercase',
+                letterSpacing: '1px',
+                color: 'var(--md-sys-color-primary)'
               }}
             >
-              ₹{product.originalPrice.toLocaleString('en-IN')}
+              {product.category} &bull; {product.craft}
             </span>
-          </div>
 
-          <p
-            style={{
-              fontSize: '13px',
-              lineHeight: 1.6,
-              color: 'var(--md-sys-color-on-surface-variant)',
-              marginBottom: '16px'
-            }}
-          >
-            {product.description}
-          </p>
+            <h2
+              style={{
+                fontFamily: 'var(--font-serif)',
+                fontSize: '24px',
+                fontWeight: '700',
+                margin: '8px 0',
+                color: 'var(--md-sys-color-on-surface)'
+              }}
+            >
+              {product.name}
+            </h2>
 
-          {/* Boutique Specs List */}
-          <div
-            style={{
-              backgroundColor: 'var(--md-sys-color-surface-container-low)',
-              padding: '14px 16px',
-              borderRadius: 'var(--md-shape-md)',
-              fontSize: '12px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '8px',
-              marginBottom: '20px'
-            }}
-          >
-            <div>
-              <strong>Fabric:</strong> {product.fabric}
+            <div
+              style={{ display: 'flex', alignItems: 'baseline', gap: '10px', marginBottom: '16px' }}
+            >
+              <span
+                style={{
+                  fontSize: '24px',
+                  fontWeight: '700',
+                  color: 'var(--md-sys-color-primary)'
+                }}
+              >
+                ₹{finalPrice.toLocaleString('en-IN')}
+              </span>
+              <span
+                style={{
+                  fontSize: '15px',
+                  textDecoration: 'line-through',
+                  color: 'var(--md-sys-color-outline)'
+                }}
+              >
+                ₹{product.originalPrice.toLocaleString('en-IN')}
+              </span>
             </div>
-            <div>
-              <strong>Blouse Detail:</strong> {product.blouseInfo}
-            </div>
-            <div>
-              <strong>Drape Dimensions:</strong> {product.drapeLength}
-            </div>
-            <div>
-              <strong>Wash Care:</strong> {product.care}
-            </div>
-          </div>
 
-          {/* Size Selector (Ethnic-smart: XS-XXL for suits/lehengas/blouses, Free Size for sarees) */}
-          <div style={{ marginBottom: '18px' }}>
+            <p
+              style={{
+                fontSize: '13px',
+                lineHeight: 1.6,
+                color: 'var(--md-sys-color-on-surface-variant)',
+                marginBottom: '16px'
+              }}
+            >
+              {product.description}
+            </p>
+
+            {/* Boutique Specs List */}
             <div
               style={{
+                backgroundColor: 'var(--md-sys-color-surface-container-low)',
+                padding: '14px 16px',
+                borderRadius: 'var(--md-shape-md)',
+                fontSize: '12px',
                 display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: '8px'
+                flexDirection: 'column',
+                gap: '8px',
+                marginBottom: '20px'
               }}
             >
-              <label style={{ fontSize: '13px', fontWeight: '600' }}>
-                {stitchedBlouse && !usesStandardSizes(product)
-                  ? 'Select Stitched Blouse Size:'
-                  : 'Select Size:'}
-              </label>
-              {SIZE_CHEST_MAP[effectiveSize] && (
-                <span style={{ fontSize: '11px', color: 'var(--md-sys-color-outline)' }}>
-                  Bust / Chest: <strong>{SIZE_CHEST_MAP[effectiveSize]}</strong>
-                </span>
-              )}
+              <div>
+                <strong>Fabric:</strong> {product.fabric}
+              </div>
+              <div>
+                <strong>Blouse Detail:</strong> {product.blouseInfo}
+              </div>
+              <div>
+                <strong>Drape Dimensions:</strong> {product.drapeLength}
+              </div>
+              <div>
+                <strong>Wash Care:</strong> {product.care}
+              </div>
             </div>
 
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-              {availableSizes.map((sizeOption) => {
-                const isSelected = effectiveSize === sizeOption;
-                return (
-                  <button
-                    key={sizeOption}
-                    type="button"
-                    onClick={() => setSelectedSize(sizeOption)}
-                    style={{
-                      padding: sizeOption === 'Free Size' ? '7px 14px' : '7px 13px',
-                      borderRadius: 'var(--md-shape-full)',
-                      border: isSelected
-                        ? '2px solid var(--md-sys-color-primary)'
-                        : '1px solid var(--md-sys-color-outline-variant)',
-                      backgroundColor: isSelected
-                        ? 'var(--md-sys-color-primary-container)'
-                        : 'var(--md-sys-color-surface-container-lowest)',
-                      color: isSelected
-                        ? 'var(--md-sys-color-on-primary-container)'
-                        : 'var(--md-sys-color-on-surface)',
-                      fontSize: '12px',
-                      fontWeight: isSelected ? '700' : '500',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    {sizeOption}
-                  </button>
-                );
-              })}
+            {/* Size Selector (Ethnic-smart: XS-XXL for suits/lehengas/blouses, Free Size for sarees) */}
+            <div style={{ marginBottom: '18px' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  marginBottom: '8px'
+                }}
+              >
+                <label style={{ fontSize: '13px', fontWeight: '600' }}>
+                  {stitchedBlouse && !usesStandardSizes(product)
+                    ? 'Select Stitched Blouse Size:'
+                    : 'Select Size:'}
+                </label>
+                {SIZE_CHEST_MAP[effectiveSize] && (
+                  <span style={{ fontSize: '11px', color: 'var(--md-sys-color-outline)' }}>
+                    Bust / Chest: <strong>{SIZE_CHEST_MAP[effectiveSize]}</strong>
+                  </span>
+                )}
+              </div>
+
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                {availableSizes.map((sizeOption) => {
+                  const isSelected = effectiveSize === sizeOption;
+                  return (
+                    <button
+                      key={sizeOption}
+                      type="button"
+                      onClick={() => setSelectedSize(sizeOption)}
+                      style={{
+                        padding: sizeOption === 'Free Size' ? '7px 14px' : '7px 13px',
+                        borderRadius: 'var(--md-shape-full)',
+                        border: isSelected
+                          ? '2px solid var(--md-sys-color-primary)'
+                          : '1px solid var(--md-sys-color-outline-variant)',
+                        backgroundColor: isSelected
+                          ? 'var(--md-sys-color-primary-container)'
+                          : 'var(--md-sys-color-surface-container-lowest)',
+                        color: isSelected
+                          ? 'var(--md-sys-color-on-primary-container)'
+                          : 'var(--md-sys-color-on-surface)',
+                        fontSize: '12px',
+                        fontWeight: isSelected ? '700' : '500',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      {sizeOption}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
 
-          {/* Tailoring & Fall Add-ons */}
-          <div style={{ marginBottom: '22px' }}>
-            <label
-              style={{ fontSize: '13px', fontWeight: '600', display: 'block', marginBottom: '8px' }}
-            >
-              Custom Boutique Add-Ons:
-            </label>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            {/* Tailoring & Fall Add-ons */}
+            <div style={{ marginBottom: '22px' }}>
               <label
                 style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
                   fontSize: '13px',
-                  cursor: 'pointer'
+                  fontWeight: '600',
+                  display: 'block',
+                  marginBottom: '8px'
                 }}
               >
-                <input
-                  type="checkbox"
-                  checked={fallPico}
-                  onChange={(e) => setFallPico(e.target.checked)}
-                />
-                <span>Include Saree Fall, Edging & Pico (+₹199)</span>
+                Custom Boutique Add-Ons:
               </label>
-
-              <label
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  fontSize: '13px',
-                  cursor: 'pointer'
-                }}
-              >
-                <input
-                  type="checkbox"
-                  checked={stitchedBlouse}
-                  onChange={(e) => {
-                    const checked = e.target.checked;
-                    setStitchedBlouse(checked);
-                    if (checked && selectedSize === 'Free Size') {
-                      setSelectedSize('M');
-                    }
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <label
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    fontSize: '13px',
+                    cursor: 'pointer'
                   }}
-                />
-                <span>Custom Stitch Blouse to Measurement (+₹899)</span>
-              </label>
+                >
+                  <input
+                    type="checkbox"
+                    checked={fallPico}
+                    onChange={(e) => setFallPico(e.target.checked)}
+                  />
+                  <span>Include Saree Fall, Edging & Pico (+₹199)</span>
+                </label>
+
+                <label
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    fontSize: '13px',
+                    cursor: 'pointer'
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={stitchedBlouse}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setStitchedBlouse(checked);
+                      if (checked && selectedSize === 'Free Size') {
+                        setSelectedSize('M');
+                      }
+                    }}
+                  />
+                  <span>Custom Stitch Blouse to Measurement (+₹899)</span>
+                </label>
+              </div>
             </div>
-          </div>
 
-          {/* Action CTAs */}
-          <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            <button
-              disabled={!isInStock}
-              onClick={() => {
-                if (!isInStock) return;
-                onAddToCart({
-                  ...product,
-                  price: finalPrice,
-                  selectedSize: effectiveSize,
-                  quantity: 1,
-                  addons: { stitchedBlouse, fallPico }
-                });
-                onClose();
-              }}
-              style={{
-                backgroundColor: isInStock
-                  ? 'var(--md-sys-color-primary)'
-                  : 'var(--md-sys-color-surface-container-high)',
-                color: isInStock ? 'var(--md-sys-color-on-primary)' : 'var(--md-sys-color-outline)',
-                border: 'none',
-                padding: '12px 20px',
-                borderRadius: 'var(--md-shape-full)',
-                fontWeight: '600',
-                fontSize: '14px',
-                cursor: isInStock ? 'pointer' : 'not-allowed',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px'
-              }}
+            {/* Action CTAs */}
+            <div
+              style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '10px' }}
             >
-              {isInStock && <Icon name="bag" size={18} color="var(--md-sys-color-on-primary)" />}
-              <span>
-                {!isInStock
-                  ? 'Currently Sold Out'
-                  : inBagExactQty > 0
-                    ? `Add 1 More (${inBagExactQty} in Bag) • ₹${finalPrice.toLocaleString('en-IN')}`
-                    : `Add to Shopping Bag (${effectiveSize}) • ₹${finalPrice.toLocaleString('en-IN')}`}
-              </span>
-            </button>
-
-            {inBagTotalForProduct > 0 && onOpenCart && (
               <button
-                type="button"
+                disabled={!isInStock}
                 onClick={() => {
+                  if (!isInStock) return;
+                  onAddToCart({
+                    ...product,
+                    price: finalPrice,
+                    selectedSize: effectiveSize,
+                    quantity: 1,
+                    addons: { stitchedBlouse, fallPico }
+                  });
                   onClose();
-                  onOpenCart();
                 }}
                 style={{
-                  backgroundColor: 'var(--md-sys-color-primary-container)',
-                  color: 'var(--md-sys-color-on-primary-container)',
+                  backgroundColor: isInStock
+                    ? 'var(--md-sys-color-primary)'
+                    : 'var(--md-sys-color-surface-container-high)',
+                  color: isInStock
+                    ? 'var(--md-sys-color-on-primary)'
+                    : 'var(--md-sys-color-outline)',
                   border: 'none',
-                  padding: '10px 18px',
-                  borderRadius: 'var(--md-shape-full)',
-                  fontWeight: '700',
-                  fontSize: '13px',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '6px'
-                }}
-              >
-                <Icon name="check" size={15} color="var(--md-sys-color-on-primary-container)" />
-                <span>In Bag ({inBagTotalForProduct}) &bull; View Shopping Bag</span>
-              </button>
-            )}
-
-            {waUrl && (
-              <button
-                onClick={handleWhatsAppInquiry}
-                style={{
-                  backgroundColor: '#e6f7ec',
-                  color: '#075e54',
-                  border: '1px solid #b7e4c7',
-                  padding: '11px 20px',
+                  padding: '12px 20px',
                   borderRadius: 'var(--md-shape-full)',
                   fontWeight: '600',
                   fontSize: '14px',
-                  cursor: 'pointer',
+                  cursor: isInStock ? 'pointer' : 'not-allowed',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: '8px'
                 }}
               >
-                <Icon name="whatsapp" size={18} color="#25D366" />
-                <span>Ask Stylist About This Piece</span>
+                {isInStock && <Icon name="bag" size={18} color="var(--md-sys-color-on-primary)" />}
+                <span>
+                  {!isInStock
+                    ? 'Currently Sold Out'
+                    : inBagExactQty > 0
+                      ? `Add 1 More (${inBagExactQty} in Bag) • ₹${finalPrice.toLocaleString('en-IN')}`
+                      : `Add to Shopping Bag (${effectiveSize}) • ₹${finalPrice.toLocaleString('en-IN')}`}
+                </span>
               </button>
-            )}
+
+              {inBagTotalForProduct > 0 && onOpenCart && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenCart();
+                  }}
+                  style={{
+                    backgroundColor: 'var(--md-sys-color-primary-container)',
+                    color: 'var(--md-sys-color-on-primary-container)',
+                    border: 'none',
+                    padding: '10px 18px',
+                    borderRadius: 'var(--md-shape-full)',
+                    fontWeight: '700',
+                    fontSize: '13px',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px'
+                  }}
+                >
+                  <Icon name="check" size={15} color="var(--md-sys-color-on-primary-container)" />
+                  <span>In Bag ({inBagTotalForProduct}) &bull; View Shopping Bag</span>
+                </button>
+              )}
+
+              {waUrl && (
+                <button
+                  onClick={handleWhatsAppInquiry}
+                  style={{
+                    backgroundColor: '#e6f7ec',
+                    color: '#075e54',
+                    border: '1px solid #b7e4c7',
+                    padding: '11px 20px',
+                    borderRadius: 'var(--md-shape-full)',
+                    fontWeight: '600',
+                    fontSize: '14px',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '8px'
+                  }}
+                >
+                  <Icon name="whatsapp" size={18} color="#25D366" />
+                  <span>Ask Stylist About This Piece</span>
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>

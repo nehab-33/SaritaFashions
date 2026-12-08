@@ -30,3 +30,6 @@ public/images/products/
 *.njsproj
 *.sln
 *.sw?
+
+# Local Netlify folder
+.netlify
