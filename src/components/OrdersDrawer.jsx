@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import Icon from './Icon';
 import { TRACKING_STAGES } from '../data/orderStages';
 import { buildWhatsAppUrl } from '../config/storeConfig';
+import { getItemQuantity, getTotalCartUnits } from '../utils/fashionHelpers';
 
 const PROGRESS_STAGES = TRACKING_STAGES.filter((stage) => stage !== 'Cancelled');
 
@@ -451,35 +452,46 @@ export default function OrdersDrawer({ isOpen, onClose, orders = [], onShopNow, 
 
                   {/* Items in this order */}
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    {order.items.map((item, idx) => (
-                      <div key={idx} style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                        {item.images?.[0] && (
-                          <img
-                            src={item.images[0]}
-                            alt={item.name}
-                            style={{
-                              width: '44px',
-                              height: '56px',
-                              objectFit: 'cover',
-                              objectPosition: 'center top',
-                              borderRadius: '6px',
-                              flexShrink: 0
-                            }}
-                          />
-                        )}
-                        <div style={{ flexGrow: 1, fontSize: '12px' }}>
-                          <div style={{ fontWeight: '600' }}>{item.name}</div>
-                          <div style={{ fontSize: '11px', color: 'var(--md-sys-color-outline)' }}>
-                            {item.fabric}
-                            {item.addons?.stitchedBlouse && ' • Stitched Blouse'}
-                            {item.addons?.fallPico && ' • Fall & Pico'}
+                    {order.items.map((item, idx) => {
+                      const qty = getItemQuantity(item);
+                      return (
+                        <div
+                          key={idx}
+                          style={{ display: 'flex', gap: '10px', alignItems: 'center' }}
+                        >
+                          {item.images?.[0] && (
+                            <img
+                              src={item.images[0]}
+                              alt={item.name}
+                              style={{
+                                width: '44px',
+                                height: '56px',
+                                objectFit: 'cover',
+                                objectPosition: 'center top',
+                                borderRadius: '6px',
+                                flexShrink: 0
+                              }}
+                            />
+                          )}
+                          <div style={{ flexGrow: 1, fontSize: '12px' }}>
+                            <div style={{ fontWeight: '600' }}>
+                              {qty > 1 ? `${qty} × ` : ''}
+                              {item.name}
+                            </div>
+                            <div style={{ fontSize: '11px', color: 'var(--md-sys-color-outline)' }}>
+                              {item.fabric} &bull; {item.selectedSize || 'Free Size'}
+                              {item.addons?.stitchedBlouse && ' • Stitched Blouse'}
+                              {item.addons?.fallPico && ' • Fall & Pico'}
+                            </div>
+                          </div>
+                          <div
+                            style={{ fontWeight: '700', fontSize: '13px', whiteSpace: 'nowrap' }}
+                          >
+                            ₹{(item.price * qty).toLocaleString('en-IN')}
                           </div>
                         </div>
-                        <div style={{ fontWeight: '700', fontSize: '13px', whiteSpace: 'nowrap' }}>
-                          ₹{item.price.toLocaleString('en-IN')}
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
 
                   {/* Bottom Total & Address Summary */}
@@ -494,7 +506,8 @@ export default function OrdersDrawer({ isOpen, onClose, orders = [], onShopNow, 
                     }}
                   >
                     <span style={{ color: 'var(--md-sys-color-outline)' }}>
-                      Total ({order.items.length} {order.items.length === 1 ? 'item' : 'items'}):
+                      Total ({getTotalCartUnits(order.items)}{' '}
+                      {getTotalCartUnits(order.items) === 1 ? 'item' : 'items'}):
                     </span>
                     <span
                       style={{

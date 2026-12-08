@@ -26,6 +26,7 @@ const INITIAL_NEW_PRODUCT = {
   price: '',
   originalPrice: '',
   badge: 'New Arrival',
+  sizeType: 'auto',
   blouseInfo: 'Includes matching unstitched blouse piece',
   care: 'Dry clean only.',
   imageUrl: '',
@@ -507,6 +508,10 @@ export default function AdminDashboard({
       craft: newProduct.craft.trim() || 'Artisanal Weave',
       color: newProduct.color.trim() || 'Classic Rose',
       badge: newProduct.badge.trim() || 'New Arrival',
+      sizeType:
+        newProduct.sizeType === 'standard' || newProduct.sizeType === 'free'
+          ? newProduct.sizeType
+          : undefined,
       rating: 5.0,
       reviewsCount: 1,
       images: productImages,
@@ -1717,19 +1722,25 @@ export default function AdminDashboard({
                             gap: '5px'
                           }}
                         >
-                          {order.items?.map((item, idx) => (
-                            <div
-                              key={idx}
-                              style={{ display: 'flex', justifyContent: 'space-between' }}
-                            >
-                              <span>
-                                &bull; {item.name}
-                                {item.addons?.stitchedBlouse ? ' (+Custom Blouse)' : ''}
-                                {item.addons?.fallPico ? ' (+Fall & Pico)' : ''}
-                              </span>
-                              <strong>₹{Number(item.price).toLocaleString('en-IN')}</strong>
-                            </div>
-                          ))}
+                          {order.items?.map((item, idx) => {
+                            const qty = Math.max(1, Number(item.quantity) || 1);
+                            return (
+                              <div
+                                key={idx}
+                                style={{ display: 'flex', justifyContent: 'space-between' }}
+                              >
+                                <span>
+                                  &bull; {qty > 1 ? `${qty} × ` : ''}
+                                  {item.name} ({item.selectedSize || 'Free Size'})
+                                  {item.addons?.stitchedBlouse ? ' (+Custom Blouse)' : ''}
+                                  {item.addons?.fallPico ? ' (+Fall & Pico)' : ''}
+                                </span>
+                                <strong>
+                                  ₹{(Number(item.price) * qty).toLocaleString('en-IN')}
+                                </strong>
+                              </div>
+                            );
+                          })}
                           {order.note && (
                             <div style={{ fontSize: '12px', color: 'var(--md-sys-color-outline)' }}>
                               UPI Tracking Note: <code>{order.note}</code>
@@ -2221,6 +2232,15 @@ export default function AdminDashboard({
                     onChange={(e) => setNewProduct({ ...newProduct, badge: e.target.value })}
                     style={inputStyle}
                   />
+                  <select
+                    value={newProduct.sizeType || 'auto'}
+                    onChange={(e) => setNewProduct({ ...newProduct, sizeType: e.target.value })}
+                    style={inputStyle}
+                  >
+                    <option value="auto">Sizing: Auto (Sarees Free / Suits XS–XXL)</option>
+                    <option value="standard">Sizing: Standard (XS – XXL)</option>
+                    <option value="free">Sizing: Free Size Only</option>
+                  </select>
                   <input
                     type="text"
                     placeholder="Tagline"

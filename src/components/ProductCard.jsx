@@ -1,11 +1,14 @@
 import React, { useState, useRef } from 'react';
 import Icon from './Icon';
 import { buildWhatsAppUrl } from '../config/storeConfig';
+import { usesStandardSizes } from '../utils/fashionHelpers';
 
 export default function ProductCard({
   product,
+  cartQuantity = 0,
   onQuickView,
   onAddToCart,
+  onOpenCart,
   isWishlisted,
   onToggleWishlist,
   storeSettings
@@ -368,15 +371,26 @@ export default function ProductCard({
 
           <button
             disabled={!isInStock}
-            onClick={() => isInStock && onAddToCart(product)}
+            onClick={() => {
+              if (!isInStock) return;
+              if (cartQuantity > 0 && onOpenCart) {
+                onOpenCart();
+              } else {
+                onAddToCart(product);
+              }
+            }}
             className="sf-card-btn"
             style={{
-              backgroundColor: isInStock
-                ? 'var(--md-sys-color-primary-container)'
-                : 'var(--md-sys-color-surface-container-high)',
-              color: isInStock
-                ? 'var(--md-sys-color-on-primary-container)'
-                : 'var(--md-sys-color-outline)',
+              backgroundColor: !isInStock
+                ? 'var(--md-sys-color-surface-container-high)'
+                : cartQuantity > 0
+                  ? 'var(--md-sys-color-primary)'
+                  : 'var(--md-sys-color-primary-container)',
+              color: !isInStock
+                ? 'var(--md-sys-color-outline)'
+                : cartQuantity > 0
+                  ? '#ffffff'
+                  : 'var(--md-sys-color-on-primary-container)',
               border: 'none',
               borderRadius: 'var(--md-shape-full)',
               fontWeight: '600',
@@ -388,9 +402,21 @@ export default function ProductCard({
             }}
           >
             {isInStock && (
-              <Icon name="add" size={15} color="var(--md-sys-color-on-primary-container)" />
+              <Icon
+                name={cartQuantity > 0 ? 'check' : 'add'}
+                size={15}
+                color={cartQuantity > 0 ? '#ffffff' : 'var(--md-sys-color-on-primary-container)'}
+              />
             )}
-            <span>{isInStock ? 'Add Bag' : 'Sold Out'}</span>
+            <span>
+              {!isInStock
+                ? 'Sold Out'
+                : cartQuantity > 0
+                  ? `In Bag (${cartQuantity})`
+                  : usesStandardSizes(product)
+                    ? 'Add • Size M'
+                    : 'Add Bag'}
+            </span>
           </button>
         </div>
       </div>

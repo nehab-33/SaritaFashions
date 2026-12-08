@@ -11,6 +11,12 @@ import AdminDashboard from './components/AdminDashboard';
 import Icon from './components/Icon';
 import { getDefaultStoreSettings, buildWhatsAppUrl } from './config/storeConfig';
 import {
+  getCartItemKey,
+  getDefaultSizeForProduct,
+  getItemQuantity,
+  getTotalCartUnits
+} from './utils/fashionHelpers';
+import {
   isAdminUser,
   isFirebaseConfigured,
   signOutAdmin,
@@ -565,10 +571,42 @@ export default function App() {
     return matchesCategory && matchesSearch;
   });
 
-  const handleAddToCart = (product) => {
-    setCartItems((prev) => [...prev, product]);
-    showToast(`Added to bag: ${product.name}`);
-    setIsCartOpen(true);
+  const handleAddToCart = (product, options = {}) => {
+    const normalizedItem = {
+      ...product,
+      selectedSize: product.selectedSize || getDefaultSizeForProduct(product),
+      quantity: getItemQuantity(product)
+    };
+    const incomingKey = getCartItemKey(normalizedItem);
+
+    setCartItems((prev) => {
+      const existingIdx = prev.findIndex((item) => getCartItemKey(item) === incomingKey);
+      if (existingIdx !== -1) {
+        return prev.map((item, idx) =>
+          idx === existingIdx
+            ? { ...item, quantity: getItemQuantity(item) + normalizedItem.quantity }
+            : item
+        );
+      }
+      return [...prev, normalizedItem];
+    });
+
+    showToast(`Added to bag: ${product.name} (${normalizedItem.selectedSize})`);
+    if (options.openCart) {
+      setIsCartOpen(true);
+    }
+  };
+
+  const handleUpdateCartQuantity = (index, delta) => {
+    setCartItems((prev) =>
+      prev
+        .map((item, i) => {
+          if (i !== index) return item;
+          const nextQty = getItemQuantity(item) + delta;
+          return nextQty <= 0 ? null : { ...item, quantity: nextQty };
+        })
+        .filter(Boolean)
+    );
   };
 
   const handleRemoveItem = (index) => {
@@ -656,7 +694,7 @@ export default function App() {
 
       {/* Material You Navigation Header */}
       <Header
-        cartCount={cartItems.length}
+        cartCount={getTotalCartUnits(cartItems)}
         onOpenCart={() => setIsCartOpen(true)}
         activeCategory={selectedCategory}
         onCategorySelect={setSelectedCategory}
@@ -807,17 +845,24 @@ export default function App() {
           </div>
         ) : (
           <div className="sf-catalog-grid">
-            {filteredProducts.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                onQuickView={setActiveProduct}
-                onAddToCart={handleAddToCart}
-                isWishlisted={wishlist.some((w) => w.id === product.id)}
-                onToggleWishlist={handleToggleWishlist}
-                storeSettings={storeSettings}
-              />
-            ))}
+            {filteredProducts.map((product) => {
+              const cartQty = cartItems
+                .filter((item) => item.id === product.id)
+                .reduce((sum, item) => sum + getItemQuantity(item), 0);
+              return (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  cartQuantity={cartQty}
+                  onQuickView={setActiveProduct}
+                  onAddToCart={handleAddToCart}
+                  onOpenCart={() => setIsCartOpen(true)}
+                  isWishlisted={wishlist.some((w) => w.id === product.id)}
+                  onToggleWishlist={handleToggleWishlist}
+                  storeSettings={storeSettings}
+                />
+              );
+            })}
           </div>
         )}
       </main>
@@ -1001,9 +1046,12 @@ export default function App() {
 
       {/* Quick View / Customization Modal */}
       <ProductModal
+        key={activeProduct?.id || 'none'}
         product={activeProduct}
         onClose={() => setActiveProduct(null)}
         onAddToCart={handleAddToCart}
+        cartItems={cartItems}
+        onOpenCart={() => setIsCartOpen(true)}
         storeSettings={storeSettings}
       />
 
@@ -1012,6 +1060,7 @@ export default function App() {
         isOpen={isCartOpen}
         onClose={() => setIsCartOpen(false)}
         cartItems={cartItems}
+        onUpdateQuantity={handleUpdateCartQuantity}
         onRemoveItem={handleRemoveItem}
         onClearCart={() => setCartItems([])}
         currentUser={currentUser}

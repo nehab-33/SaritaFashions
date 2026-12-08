@@ -1,17 +1,20 @@
 import React from 'react';
 import Icon from './Icon';
 import { buildWhatsAppUrl } from '../config/storeConfig';
+import { getItemQuantity } from '../utils/fashionHelpers';
 
 export default function OrderSuccessModal({ isOpen, order, onClose, onViewOrders, storeSettings }) {
   if (!isOpen || !order) return null;
 
   const itemList = order.items
-    .map(
-      (item, idx) =>
-        `${idx + 1}. ${item.name} - ₹${item.price.toLocaleString('en-IN')}${
-          item.addons?.stitchedBlouse ? ' (+Custom Blouse)' : ''
-        }${item.addons?.fallPico ? ' (+Fall & Pico)' : ''}`
-    )
+    .map((item, idx) => {
+      const qty = getItemQuantity(item);
+      return `${idx + 1}. ${qty} × ${item.name} (${item.selectedSize || 'Free Size'}) - ₹${(
+        item.price * qty
+      ).toLocaleString('en-IN')}${item.addons?.stitchedBlouse ? ' (+Custom Blouse)' : ''}${
+        item.addons?.fallPico ? ' (+Fall & Pico)' : ''
+      }`;
+    })
     .join('\n');
 
   const msg = `*ORDER RECEIPT - Sarita Fashions*\nOrder ID: #${order.orderId}\nCustomer: ${order.customerName} (${order.customerId || 'GUEST'})\nPhone: ${order.customerPhone}\nDelivery Address: ${order.address}\n\n*Items Purchased:*\n${itemList}\n\n*Total Paid:* ₹${order.totalAmount.toLocaleString('en-IN')} (${order.paymentMethod})\n${order.utr ? `Ref/UTR: ${order.utr}\n` : ''}\nCould you please share the tracking dispatch update once packed?`;
@@ -183,35 +186,42 @@ export default function OrderSuccessModal({ isOpen, order, onClose, onViewOrders
           <div
             style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '12px' }}
           >
-            {order.items.map((item, idx) => (
-              <div
-                key={idx}
-                style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}
-              >
-                <span style={{ color: 'var(--md-sys-color-on-surface)', fontWeight: '500' }}>
-                  {item.name}
-                  {item.addons?.stitchedBlouse && (
-                    <span
-                      style={{
-                        color: 'var(--md-sys-color-primary)',
-                        fontSize: '11px',
-                        display: 'block'
-                      }}
-                    >
-                      + Custom Blouse
+            {order.items.map((item, idx) => {
+              const qty = getItemQuantity(item);
+              return (
+                <div
+                  key={idx}
+                  style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}
+                >
+                  <span style={{ color: 'var(--md-sys-color-on-surface)', fontWeight: '500' }}>
+                    {qty > 1 ? `${qty} × ` : ''}
+                    {item.name}{' '}
+                    <span style={{ fontSize: '11px', color: 'var(--md-sys-color-outline)' }}>
+                      ({item.selectedSize || 'Free Size'})
                     </span>
-                  )}
-                  {item.addons?.fallPico && (
-                    <span style={{ color: '#188038', fontSize: '11px', display: 'block' }}>
-                      + Fall &amp; Pico
-                    </span>
-                  )}
-                </span>
-                <span style={{ fontWeight: '600', whiteSpace: 'nowrap' }}>
-                  ₹{item.price.toLocaleString('en-IN')}
-                </span>
-              </div>
-            ))}
+                    {item.addons?.stitchedBlouse && (
+                      <span
+                        style={{
+                          color: 'var(--md-sys-color-primary)',
+                          fontSize: '11px',
+                          display: 'block'
+                        }}
+                      >
+                        + Custom Blouse
+                      </span>
+                    )}
+                    {item.addons?.fallPico && (
+                      <span style={{ color: '#188038', fontSize: '11px', display: 'block' }}>
+                        + Fall &amp; Pico
+                      </span>
+                    )}
+                  </span>
+                  <span style={{ fontWeight: '600', whiteSpace: 'nowrap' }}>
+                    ₹{(item.price * qty).toLocaleString('en-IN')}
+                  </span>
+                </div>
+              );
+            })}
           </div>
 
           {/* Total & Delivery Address */}

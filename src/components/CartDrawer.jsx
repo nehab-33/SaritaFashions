@@ -4,11 +4,13 @@ import AlertDialog from './AlertDialog';
 import UpiPaymentModal from './UpiPaymentModal';
 import { sendOrderToTelegram } from '../services/telegramService';
 import { buildWhatsAppUrl } from '../config/storeConfig';
+import { getItemQuantity, getTotalCartUnits } from '../utils/fashionHelpers';
 
 export default function CartDrawer({
   isOpen,
   onClose,
   cartItems,
+  onUpdateQuantity,
   onRemoveItem,
   onClearCart,
   currentUser,
@@ -64,7 +66,8 @@ export default function CartDrawer({
   const hasCustomStitching = cartItems.some((item) => item.addons?.stitchedBlouse === true);
 
   // Bill calculations
-  const subtotal = cartItems.reduce((acc, item) => acc + item.price, 0);
+  const totalUnits = getTotalCartUnits(cartItems);
+  const subtotal = cartItems.reduce((acc, item) => acc + item.price * getItemQuantity(item), 0);
   const shipping = subtotal >= 3000 || subtotal === 0 ? 0 : 150;
   const codFee = paymentMethod === 'COD' ? 60 : 0;
   const total = subtotal + shipping + codFee;
@@ -102,7 +105,11 @@ export default function CartDrawer({
       customerPhone: customerPhone.trim(),
       customerEmail: currentUser?.email || '',
       address: `${addressLine.trim()}, Pincode: ${deliveryPincode.trim()}`,
-      items: cartItems,
+      items: cartItems.map((item) => ({
+        ...item,
+        selectedSize: item.selectedSize || 'Free Size',
+        quantity: getItemQuantity(item)
+      })),
       subtotal,
       shipping,
       codFee,
@@ -164,12 +171,13 @@ export default function CartDrawer({
   const handleWhatsAppInquiry = () => {
     if (cartItems.length === 0) return;
     const itemList = cartItems
-      .map(
-        (item, idx) =>
-          `${idx + 1}. ${item.name} - ₹${item.price}${
-            item.addons?.stitchedBlouse ? ' (+Custom Blouse Stitching)' : ''
-          }${item.addons?.fallPico ? ' (+Fall & Pico)' : ''}`
-      )
+      .map((item, idx) => {
+        const qty = getItemQuantity(item);
+        const lineTotal = item.price * qty;
+        return `${idx + 1}. ${qty} × ${item.name} (${item.selectedSize || 'Free Size'}) - ₹${lineTotal.toLocaleString('en-IN')}${
+          item.addons?.stitchedBlouse ? ' (+Custom Blouse Stitching)' : ''
+        }${item.addons?.fallPico ? ' (+Fall & Pico)' : ''}`;
+      })
       .join('\n');
 
     const msg = `*STYLING & FABRIC QUERY - Sarita Fashions*\nHi Stylist! I am reviewing the items in my shopping bag:\n\n${itemList}\n\n*Total Value: ₹${total.toLocaleString(
@@ -228,7 +236,7 @@ export default function CartDrawer({
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Icon name="bag" size={20} color="var(--md-sys-color-primary)" />
             <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '18px', fontWeight: '700' }}>
-              Shopping Bag ({cartItems.length})
+              Shopping Bag ({totalUnits})
             </h3>
           </div>
           <button
@@ -314,7 +322,7 @@ export default function CartDrawer({
                     </button>
                   </div>
                   <span style={{ fontSize: '11px', color: 'var(--md-sys-color-outline)' }}>
-                    {item.fabric}
+                    {item.fabric} &bull; Size: <strong>{item.selectedSize || 'Free Size'}</strong>
                   </span>
                   {item.addons?.stitchedBlouse && (
                     <span
@@ -335,12 +343,85 @@ export default function CartDrawer({
                   <div
                     style={{
                       marginTop: 'auto',
-                      fontWeight: '700',
-                      fontSize: '14px',
-                      color: 'var(--md-sys-color-primary)'
+                      paddingTop: '8px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '8px'
                     }}
                   >
-                    ₹{item.price.toLocaleString('en-IN')}
+                    <div>
+                      <div
+                        style={{
+                          fontWeight: '700',
+                          fontSize: '14px',
+                          color: 'var(--md-sys-color-primary)'
+                        }}
+                      >
+                        ₹{(item.price * getItemQuantity(item)).toLocaleString('en-IN')}
+                      </div>
+                      {getItemQuantity(item) > 1 && (
+                        <div style={{ fontSize: '10px', color: 'var(--md-sys-color-outline)' }}>
+                          ₹{item.price.toLocaleString('en-IN')} each
+                        </div>
+                      )}
+                    </div>
+
+                    {onUpdateQuantity && (
+                      <div
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          border: '1px solid var(--md-sys-color-outline-variant)',
+                          borderRadius: 'var(--md-shape-full)',
+                          backgroundColor: 'var(--md-sys-color-surface)',
+                          overflow: 'hidden'
+                        }}
+                      >
+                        <button
+                          type="button"
+                          aria-label="Decrease quantity"
+                          onClick={() => onUpdateQuantity(index, -1)}
+                          style={{
+                            border: 'none',
+                            background: 'none',
+                            width: '26px',
+                            height: '26px',
+                            cursor: 'pointer',
+                            fontWeight: '700',
+                            color: 'var(--md-sys-color-on-surface)'
+                          }}
+                        >
+                          &minus;
+                        </button>
+                        <span
+                          style={{
+                            minWidth: '20px',
+                            textAlign: 'center',
+                            fontSize: '12px',
+                            fontWeight: '700'
+                          }}
+                        >
+                          {getItemQuantity(item)}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label="Increase quantity"
+                          onClick={() => onUpdateQuantity(index, 1)}
+                          style={{
+                            border: 'none',
+                            background: 'none',
+                            width: '26px',
+                            height: '26px',
+                            cursor: 'pointer',
+                            fontWeight: '700',
+                            color: 'var(--md-sys-color-primary)'
+                          }}
+                        >
+                          +
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>

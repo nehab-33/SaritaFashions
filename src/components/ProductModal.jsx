@@ -1,23 +1,55 @@
 import React, { useState, useRef } from 'react';
 import Icon from './Icon';
 import { buildWhatsAppUrl } from '../config/storeConfig';
+import {
+  getAvailableSizes,
+  getCartItemKey,
+  getDefaultSizeForProduct,
+  getItemQuantity,
+  SIZE_CHEST_MAP,
+  usesStandardSizes
+} from '../utils/fashionHelpers';
 
-export default function ProductModal({ product, onClose, onAddToCart, storeSettings }) {
-  if (!product) return null;
-
-  const isInStock = product.inStock !== false;
-
+export default function ProductModal({
+  product,
+  onClose,
+  onAddToCart,
+  cartItems = [],
+  onOpenCart,
+  storeSettings
+}) {
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [stitchedBlouse, setStitchedBlouse] = useState(false);
   const [fallPico, setFallPico] = useState(true);
+  const [selectedSize, setSelectedSize] = useState(() => getDefaultSizeForProduct(product));
   const [dragOffset, setDragOffset] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
 
   const dragStartX = useRef(0);
+
+  if (!product) return null;
+
+  const isInStock = product.inStock !== false;
   const totalImages = product.images.length;
+  const availableSizes = getAvailableSizes(product, stitchedBlouse);
+  const effectiveSize = availableSizes.includes(selectedSize)
+    ? selectedSize
+    : availableSizes[0] || 'Free Size';
 
   const extraCost = (stitchedBlouse ? 899 : 0) + (fallPico ? 199 : 0);
   const finalPrice = product.price + extraCost;
+
+  const currentCandidateKey = getCartItemKey({
+    id: product.id,
+    selectedSize: effectiveSize,
+    addons: { stitchedBlouse, fallPico }
+  });
+  const inBagExactQty = cartItems
+    .filter((item) => getCartItemKey(item) === currentCandidateKey)
+    .reduce((sum, item) => sum + getItemQuantity(item), 0);
+  const inBagTotalForProduct = cartItems
+    .filter((item) => item.id === product.id)
+    .reduce((sum, item) => sum + getItemQuantity(item), 0);
 
   const handleNext = (e) => {
     if (e) e.stopPropagation();
@@ -59,7 +91,7 @@ export default function ProductModal({ product, onClose, onAddToCart, storeSetti
     }
   };
 
-  const stylistMessage = `Hi Sarita Fashions Stylist,\nI have a query about:\n- Item: ${product.name}\n- Price: ₹${finalPrice} (Base: ₹${product.price}${stitchedBlouse ? ' + Stitched Blouse' : ''}${fallPico ? ' + Fall & Pico' : ''})\n- Fabric: ${product.fabric}\nCould you help with blouse sizing, fabric feel, or delivery timelines?`;
+  const stylistMessage = `Hi Sarita Fashions Stylist,\nI have a query about:\n- Item: ${product.name}\n- Size: ${effectiveSize}\n- Price: ₹${finalPrice} (Base: ₹${product.price}${stitchedBlouse ? ' + Stitched Blouse' : ''}${fallPico ? ' + Fall & Pico' : ''})\n- Fabric: ${product.fabric}\nCould you help with sizing, fabric feel, or delivery timelines?`;
   const waUrl = buildWhatsAppUrl(storeSettings?.whatsappPhone, stylistMessage);
 
   const handleWhatsAppInquiry = () => {
@@ -321,6 +353,60 @@ export default function ProductModal({ product, onClose, onAddToCart, storeSetti
             </div>
           </div>
 
+          {/* Size Selector (Ethnic-smart: XS-XXL for suits/lehengas/blouses, Free Size for sarees) */}
+          <div style={{ marginBottom: '18px' }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: '8px'
+              }}
+            >
+              <label style={{ fontSize: '13px', fontWeight: '600' }}>
+                {stitchedBlouse && !usesStandardSizes(product)
+                  ? 'Select Stitched Blouse Size:'
+                  : 'Select Size:'}
+              </label>
+              {SIZE_CHEST_MAP[effectiveSize] && (
+                <span style={{ fontSize: '11px', color: 'var(--md-sys-color-outline)' }}>
+                  Bust / Chest: <strong>{SIZE_CHEST_MAP[effectiveSize]}</strong>
+                </span>
+              )}
+            </div>
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+              {availableSizes.map((sizeOption) => {
+                const isSelected = effectiveSize === sizeOption;
+                return (
+                  <button
+                    key={sizeOption}
+                    type="button"
+                    onClick={() => setSelectedSize(sizeOption)}
+                    style={{
+                      padding: sizeOption === 'Free Size' ? '7px 14px' : '7px 13px',
+                      borderRadius: 'var(--md-shape-full)',
+                      border: isSelected
+                        ? '2px solid var(--md-sys-color-primary)'
+                        : '1px solid var(--md-sys-color-outline-variant)',
+                      backgroundColor: isSelected
+                        ? 'var(--md-sys-color-primary-container)'
+                        : 'var(--md-sys-color-surface-container-lowest)',
+                      color: isSelected
+                        ? 'var(--md-sys-color-on-primary-container)'
+                        : 'var(--md-sys-color-on-surface)',
+                      fontSize: '12px',
+                      fontWeight: isSelected ? '700' : '500',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    {sizeOption}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {/* Tailoring & Fall Add-ons */}
           <div style={{ marginBottom: '22px' }}>
             <label
@@ -358,7 +444,13 @@ export default function ProductModal({ product, onClose, onAddToCart, storeSetti
                 <input
                   type="checkbox"
                   checked={stitchedBlouse}
-                  onChange={(e) => setStitchedBlouse(e.target.checked)}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setStitchedBlouse(checked);
+                    if (checked && selectedSize === 'Free Size') {
+                      setSelectedSize('M');
+                    }
+                  }}
                 />
                 <span>Custom Stitch Blouse to Measurement (+₹899)</span>
               </label>
@@ -374,6 +466,8 @@ export default function ProductModal({ product, onClose, onAddToCart, storeSetti
                 onAddToCart({
                   ...product,
                   price: finalPrice,
+                  selectedSize: effectiveSize,
+                  quantity: 1,
                   addons: { stitchedBlouse, fallPico }
                 });
                 onClose();
@@ -397,11 +491,40 @@ export default function ProductModal({ product, onClose, onAddToCart, storeSetti
             >
               {isInStock && <Icon name="bag" size={18} color="var(--md-sys-color-on-primary)" />}
               <span>
-                {isInStock
-                  ? `Add to Shopping Bag • ₹${finalPrice.toLocaleString('en-IN')}`
-                  : 'Currently Sold Out'}
+                {!isInStock
+                  ? 'Currently Sold Out'
+                  : inBagExactQty > 0
+                    ? `Add 1 More (${inBagExactQty} in Bag) • ₹${finalPrice.toLocaleString('en-IN')}`
+                    : `Add to Shopping Bag (${effectiveSize}) • ₹${finalPrice.toLocaleString('en-IN')}`}
               </span>
             </button>
+
+            {inBagTotalForProduct > 0 && onOpenCart && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenCart();
+                }}
+                style={{
+                  backgroundColor: 'var(--md-sys-color-primary-container)',
+                  color: 'var(--md-sys-color-on-primary-container)',
+                  border: 'none',
+                  padding: '10px 18px',
+                  borderRadius: 'var(--md-shape-full)',
+                  fontWeight: '700',
+                  fontSize: '13px',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '6px'
+                }}
+              >
+                <Icon name="check" size={15} color="var(--md-sys-color-on-primary-container)" />
+                <span>In Bag ({inBagTotalForProduct}) &bull; View Shopping Bag</span>
+              </button>
+            )}
 
             {waUrl && (
               <button

@@ -16,11 +16,14 @@ export const TELEGRAM_CONFIG = {
 export function formatTelegramOrderMessage(order) {
   const itemsText = order.items
     .map((item, index) => {
+      const qty = Math.max(1, Number(item.quantity) || 1);
       const addons = [];
       if (item.addons?.stitchedBlouse) addons.push('Stitched Blouse');
       if (item.addons?.fallPico) addons.push('Fall & Pico');
       const addonsStr = addons.length > 0 ? ` (${addons.join(', ')})` : '';
-      return `${index + 1}. *${escapeMarkdown(item.name)}* - ₹${item.price.toLocaleString('en-IN')}${addonsStr}`;
+      return `${index + 1}. ${qty} × *${escapeMarkdown(item.name)}* [${escapeMarkdown(
+        item.selectedSize || 'Free Size'
+      )}] - ₹${(item.price * qty).toLocaleString('en-IN')}${addonsStr}`;
     })
     .join('\n');
 
