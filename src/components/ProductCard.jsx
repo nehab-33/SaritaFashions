@@ -27,19 +27,24 @@ export default function ProductCard({
     `Hi Stylist, I have a query about "${product.name}" (${product.fabric}) priced at ₹${product.price}. Could you share blouse styling or drape details?`
   );
 
-  const discountPercent = Math.round(
-    ((product.originalPrice - product.price) / product.originalPrice) * 100
-  );
+  const originalPriceNum = Number(product.originalPrice) || Number(product.price) || 1;
+  const discountPercent =
+    originalPriceNum > product.price
+      ? Math.round(((originalPriceNum - product.price) / originalPriceNum) * 100)
+      : 0;
 
-  const totalImages = product.images.length;
+  const images = Array.isArray(product?.images) ? product.images.filter(Boolean) : [];
+  const totalImages = Math.max(1, images.length);
 
   const handleNext = (e) => {
     if (e) e.stopPropagation();
+    if (images.length <= 1) return;
     setActiveImageIndex((prev) => (prev + 1) % totalImages);
   };
 
   const handlePrev = (e) => {
     if (e) e.stopPropagation();
+    if (images.length <= 1) return;
     setActiveImageIndex((prev) => (prev - 1 + totalImages) % totalImages);
   };
 
@@ -132,30 +137,45 @@ export default function ProductCard({
             transition: isDragging ? 'none' : 'transform 0.35s cubic-bezier(0.25, 1, 0.5, 1)'
           }}
         >
-          {product.images.map((imgUrl, idx) => (
+          {images.length === 0 ? (
             <div
-              key={idx}
               style={{
-                width: `${100 / totalImages}%`,
+                width: '100%',
                 height: '100%',
-                flexShrink: 0,
-                position: 'relative'
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: 'var(--md-sys-color-outline)'
               }}
             >
-              <img
-                src={imgUrl}
-                alt={`${product.name} view ${idx + 1}`}
-                draggable={false}
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'cover',
-                  objectPosition: 'center top',
-                  pointerEvents: 'none'
-                }}
-              />
+              <Icon name="bag" size={36} color="var(--md-sys-color-outline)" />
             </div>
-          ))}
+          ) : (
+            images.map((imgUrl, idx) => (
+              <div
+                key={idx}
+                style={{
+                  width: `${100 / totalImages}%`,
+                  height: '100%',
+                  flexShrink: 0,
+                  position: 'relative'
+                }}
+              >
+                <img
+                  src={imgUrl}
+                  alt={`${product.name} view ${idx + 1}`}
+                  draggable={false}
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover',
+                    objectPosition: 'center top',
+                    pointerEvents: 'none'
+                  }}
+                />
+              </div>
+            ))
+          )}
         </div>
 
         {/* Badge Pill */}
@@ -301,7 +321,7 @@ export default function ProductCard({
               zIndex: 3
             }}
           >
-            {product.images.map((_, idx) => (
+            {images.map((_, idx) => (
               <span
                 key={idx}
                 onClick={(e) => {

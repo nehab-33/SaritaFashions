@@ -442,6 +442,7 @@ export default function AdminDashboard({
       price: product.price,
       originalPrice: product.originalPrice,
       badge: product.badge || '',
+      sizeType: product.sizeType || 'auto',
       images: Array.isArray(product.images) ? [...product.images] : [],
       imageUrlInput: ''
     });
@@ -467,6 +468,10 @@ export default function AdminDashboard({
       price: parsedPrice,
       originalPrice: parsedOriginal >= parsedPrice ? parsedOriginal : parsedPrice,
       badge: productDraft.badge.trim(),
+      sizeType:
+        productDraft.sizeType === 'standard' || productDraft.sizeType === 'free'
+          ? productDraft.sizeType
+          : 'auto',
       images: updatedImages
     });
     setEditingProductId(null);
@@ -2448,6 +2453,17 @@ export default function AdminDashboard({
                               placeholder="Badge"
                               style={{ ...inputStyle, width: '130px' }}
                             />
+                            <select
+                              value={productDraft.sizeType || 'auto'}
+                              onChange={(e) =>
+                                setProductDraft({ ...productDraft, sizeType: e.target.value })
+                              }
+                              style={{ ...inputStyle, width: '185px' }}
+                            >
+                              <option value="auto">Sizing: Auto</option>
+                              <option value="standard">Sizing: XS–XXL</option>
+                              <option value="free">Sizing: Free Size</option>
+                            </select>
                           </div>
 
                           <ProductPhotoManager

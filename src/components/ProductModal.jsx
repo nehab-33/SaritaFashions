@@ -30,7 +30,8 @@ export default function ProductModal({
   if (!product) return null;
 
   const isInStock = product.inStock !== false;
-  const totalImages = product.images.length;
+  const images = Array.isArray(product?.images) ? product.images.filter(Boolean) : [];
+  const totalImages = Math.max(1, images.length);
   const availableSizes = getAvailableSizes(product, stitchedBlouse);
   const effectiveSize = availableSizes.includes(selectedSize)
     ? selectedSize
@@ -53,11 +54,13 @@ export default function ProductModal({
 
   const handleNext = (e) => {
     if (e) e.stopPropagation();
+    if (images.length <= 1) return;
     setActiveImageIndex((prev) => (prev + 1) % totalImages);
   };
 
   const handlePrev = (e) => {
     if (e) e.stopPropagation();
+    if (images.length <= 1) return;
     setActiveImageIndex((prev) => (prev - 1 + totalImages) % totalImages);
   };
 
@@ -160,29 +163,44 @@ export default function ProductModal({
                 transition: isDragging ? 'none' : 'transform 0.35s cubic-bezier(0.25, 1, 0.5, 1)'
               }}
             >
-              {product.images.map((img, i) => (
+              {images.length === 0 ? (
                 <div
-                  key={i}
                   style={{
-                    width: `${100 / totalImages}%`,
+                    width: '100%',
                     height: '100%',
-                    flexShrink: 0
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: 'var(--md-sys-color-outline)'
                   }}
                 >
-                  <img
-                    src={img}
-                    alt={`${product.name} view ${i + 1}`}
-                    draggable={false}
-                    style={{
-                      width: '100%',
-                      height: '100%',
-                      objectFit: 'cover',
-                      objectPosition: 'center top',
-                      pointerEvents: 'none'
-                    }}
-                  />
+                  <Icon name="bag" size={44} color="var(--md-sys-color-outline)" />
                 </div>
-              ))}
+              ) : (
+                images.map((img, i) => (
+                  <div
+                    key={i}
+                    style={{
+                      width: `${100 / totalImages}%`,
+                      height: '100%',
+                      flexShrink: 0
+                    }}
+                  >
+                    <img
+                      src={img}
+                      alt={`${product.name} view ${i + 1}`}
+                      draggable={false}
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'cover',
+                        objectPosition: 'center top',
+                        pointerEvents: 'none'
+                      }}
+                    />
+                  </div>
+                ))
+              )}
             </div>
 
             {/* Prev / Next Arrows */}
@@ -240,34 +258,36 @@ export default function ProductModal({
           </div>
 
           {/* Thumbnail Strip */}
-          <div className="sf-product-modal-thumbs">
-            {product.images.map((img, i) => (
-              <div
-                key={i}
-                onClick={() => setActiveImageIndex(i)}
-                style={{
-                  width: '64px',
-                  height: '80px',
-                  flexShrink: 0,
-                  borderRadius: 'var(--md-shape-sm)',
-                  overflow: 'hidden',
-                  cursor: 'pointer',
-                  border:
-                    activeImageIndex === i
-                      ? '2px solid var(--md-sys-color-primary)'
-                      : '1px solid var(--md-sys-color-outline-variant)',
-                  opacity: activeImageIndex === i ? 1 : 0.7,
-                  transition: 'all 0.2s'
-                }}
-              >
-                <img
-                  src={img}
-                  alt="preview"
-                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                />
-              </div>
-            ))}
-          </div>
+          {images.length > 0 && (
+            <div className="sf-product-modal-thumbs">
+              {images.map((img, i) => (
+                <div
+                  key={i}
+                  onClick={() => setActiveImageIndex(i)}
+                  style={{
+                    width: '64px',
+                    height: '80px',
+                    flexShrink: 0,
+                    borderRadius: 'var(--md-shape-sm)',
+                    overflow: 'hidden',
+                    cursor: 'pointer',
+                    border:
+                      activeImageIndex === i
+                        ? '2px solid var(--md-sys-color-primary)'
+                        : '1px solid var(--md-sys-color-outline-variant)',
+                    opacity: activeImageIndex === i ? 1 : 0.7,
+                    transition: 'all 0.2s'
+                  }}
+                >
+                  <img
+                    src={img}
+                    alt="preview"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Right Column: Customization & Ordering */}

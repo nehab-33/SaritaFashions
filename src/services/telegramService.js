@@ -53,11 +53,11 @@ ${paymentDetails}
 
 function escapeMarkdown(text = '') {
   return String(text)
-    .replace(/\_/g, '\\_')
+    .replace(/_/g, '\\_')
     .replace(/\*/g, '\\*')
     .replace(/\[/g, '\\[')
     .replace(/\]/g, '\\]')
-    .replace(/\`/g, '\\`');
+    .replace(/`/g, '\\`');
 }
 
 /**
@@ -101,8 +101,7 @@ export async function sendOrderToTelegram(order) {
     }
   }
 
-  // 3. Fallback demo log (simulated success for local development)
-  console.log('%c[TELEGRAM BOT ORDER DISPATCHED]', 'color: #0088cc; font-weight: bold;');
-  console.log(message);
+  // 3. Fallback demo log (simulated success for local development without logging customer PII)
+  console.info('[Telegram Dispatch] Local simulation (no bot token configured)');
   return { success: true, method: 'simulation' };
 }

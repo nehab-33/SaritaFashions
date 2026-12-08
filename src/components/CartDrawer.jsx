@@ -18,8 +18,6 @@ export default function CartDrawer({
   onOrderCompleted,
   storeSettings
 }) {
-  if (!isOpen) return null;
-
   const [deliveryPincode, setDeliveryPincode] = useState(currentUser?.address?.pincode || '');
   const [customerPhone, setCustomerPhone] = useState(currentUser?.phone || '');
   const [customerName, setCustomerName] = useState(currentUser?.name || '');
@@ -37,6 +35,20 @@ export default function CartDrawer({
     onConfirm: () => setAlertConfig((prev) => ({ ...prev, isOpen: false }))
   });
 
+  // Sync with currentUser whenever they log in or change profile
+  React.useEffect(() => {
+    if (currentUser) {
+      if (currentUser.name) setCustomerName(currentUser.name);
+      if (currentUser.phone) setCustomerPhone(currentUser.phone);
+      if (currentUser.address) {
+        setAddressLine(currentUser.address.addressLine || '');
+        setDeliveryPincode(currentUser.address.pincode || '');
+      }
+    }
+  }, [currentUser]);
+
+  if (!isOpen) return null;
+
   const showAlert = (title, message, type = 'info', onConfirm = null) => {
     setAlertConfig({
       isOpen: true,
@@ -49,18 +61,6 @@ export default function CartDrawer({
       }
     });
   };
-
-  // Sync with currentUser whenever they log in or change profile
-  React.useEffect(() => {
-    if (currentUser) {
-      if (currentUser.name) setCustomerName(currentUser.name);
-      if (currentUser.phone) setCustomerPhone(currentUser.phone);
-      if (currentUser.address) {
-        setAddressLine(currentUser.address.addressLine || '');
-        setDeliveryPincode(currentUser.address.pincode || '');
-      }
-    }
-  }, [currentUser]);
 
   // Check if any item in cart has custom stitching add-on
   const hasCustomStitching = cartItems.some((item) => item.addons?.stitchedBlouse === true);
@@ -746,7 +746,6 @@ export default function CartDrawer({
               <button
                 onClick={handleWhatsAppInquiry}
                 style={{
-                  backgroundColor: 'transparent',
                   color: '#075e54',
                   border: '1px solid #c2e9d2',
                   backgroundColor: '#e6f7ec',

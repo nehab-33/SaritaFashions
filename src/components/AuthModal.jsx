@@ -15,8 +15,6 @@ export default function AuthModal({
   orders = [],
   onOpenOrders
 }) {
-  if (!isOpen) return null;
-
   // Stages: 'login_choice', 'phone_setup', 'profile'
   const [stage, setStage] = useState(currentUser ? 'profile' : 'login_choice');
   const [googleUser, setGoogleUser] = useState(null);
@@ -38,6 +36,8 @@ export default function AuthModal({
     type: 'info',
     onConfirm: () => setAlertConfig((prev) => ({ ...prev, isOpen: false }))
   });
+
+  if (!isOpen) return null;
 
   const showAlert = (title, message, type = 'info', onConfirm = null) => {
     setAlertConfig({
