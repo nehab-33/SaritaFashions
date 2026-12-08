@@ -97,3 +97,13 @@ export function subscribeToAuthState(callback) {
   if (!auth) return () => {};
   return onAuthStateChanged(auth, callback);
 }
+
+/**
+ * Returns the current Firebase Auth ID token for authenticating serverless admin endpoints.
+ */
+export async function getAdminIdToken() {
+  if (!auth?.currentUser) {
+    throw new Error('Admin session expired. Please sign in again.');
+  }
+  return await auth.currentUser.getIdToken();
+}

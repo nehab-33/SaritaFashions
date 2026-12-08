@@ -239,6 +239,22 @@ export function Icon({ name, size = 18, color = 'currentColor', fill = 'none', s
         </svg>
       );
 
+    case 'sparkles':
+      return (
+        <svg {...props} fill="none" strokeWidth={2}>
+          <path d="M12 3l1.9 4.5L18.5 9l-4.6 1.5L12 15l-1.9-4.5L5.5 9l4.6-1.5L12 3z" />
+          <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z" />
+        </svg>
+      );
+
+    case 'link':
+      return (
+        <svg {...props} fill="none" strokeWidth={2}>
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+        </svg>
+      );
+
     default:
       return null;
   }

@@ -14,6 +14,7 @@ import {
   toOptimizedCloudinaryUrl,
   uploadImageToCloudinary
 } from '../services/cloudinaryService';
+import { analyzeProductWithAi, compressImageForAi } from '../services/aiProductService';
 
 const INITIAL_NEW_PRODUCT = {
   name: '',
@@ -25,6 +26,8 @@ const INITIAL_NEW_PRODUCT = {
   price: '',
   originalPrice: '',
   badge: 'New Arrival',
+  blouseInfo: 'Includes matching unstitched blouse piece',
+  care: 'Dry clean only.',
   imageUrl: '',
   images: [],
   description: ''
@@ -240,6 +243,15 @@ export default function AdminDashboard({
   const [isUploadingNewImages, setIsUploadingNewImages] = useState(false);
   const [isUploadingEditImages, setIsUploadingEditImages] = useState(false);
   const cloudinaryReady = isCloudinaryConfigured();
+
+  // AI Smart Auto-Fill state for Add New Outfit
+  const [aiMode, setAiMode] = useState('photo');
+  const [aiLinkUrl, setAiLinkUrl] = useState('');
+  const [aiCaptionHint, setAiCaptionHint] = useState('');
+  const [aiPhotoFile, setAiPhotoFile] = useState(null);
+  const [aiPhotoPreview, setAiPhotoPreview] = useState('');
+  const [isAnalyzingAi, setIsAnalyzingAi] = useState(false);
+  const [aiStatusMeta, setAiStatusMeta] = useState(null);
 
   // Store settings draft state
   const [settingsDraft, setSettingsDraft] = useState(storeSettings);
@@ -501,16 +513,135 @@ export default function AdminDashboard({
       description:
         newProduct.description.trim() ||
         'Crafted with meticulous attention to drape, border detailing, and boutique finishing.',
-      blouseInfo: 'Includes matching unstitched blouse piece',
+      blouseInfo: newProduct.blouseInfo.trim() || 'Includes matching unstitched blouse piece',
       drapeLength: '5.5 meters + 0.8m blouse piece',
-      care: 'Dry clean only.',
+      care: newProduct.care.trim() || 'Dry clean only.',
       inStock: true
     };
 
     onAddProduct(created);
     setNewProduct(INITIAL_NEW_PRODUCT);
+    setAiLinkUrl('');
+    setAiCaptionHint('');
+    setAiPhotoFile(null);
+    setAiPhotoPreview('');
+    setAiStatusMeta(null);
     setShowAddForm(false);
     if (onShowToast) onShowToast(`Added "${created.name}" to catalog`);
+  };
+
+  const handleSelectAiPhoto = async (file) => {
+    if (!file) return;
+    setAiPhotoFile(file);
+    setAiStatusMeta(null);
+    try {
+      const previewUrl = await compressImageForAi(file, 900, 0.8);
+      setAiPhotoPreview(previewUrl);
+    } catch (error) {
+      showAlert('Invalid Photo', error?.message || 'Could not read image.', 'warning');
+    }
+  };
+
+  const handleRunAiAutoFill = async () => {
+    const existingImages = newProduct.images || [];
+    const fallbackUrl = newProduct.imageUrl.trim() || existingImages[0] || '';
+    const trimmedLink = aiLinkUrl.trim();
+    const trimmedCaption = aiCaptionHint.trim();
+
+    if (aiMode === 'photo' && !aiPhotoFile && !fallbackUrl && !trimmedCaption) {
+      showAlert(
+        'Photo or Notes Needed',
+        'Upload an outfit photo, paste a photo URL, or enter a short note first.',
+        'warning'
+      );
+      return;
+    }
+
+    if (aiMode === 'link' && !trimmedLink && !trimmedCaption && !aiPhotoFile) {
+      showAlert(
+        'Link or Caption Needed',
+        'Paste a product URL (or screenshot/caption fallback) to auto-fill details.',
+        'warning'
+      );
+      return;
+    }
+
+    setIsAnalyzingAi(true);
+    setAiStatusMeta(null);
+
+    try {
+      const compressedBase64 = aiPhotoFile ? await compressImageForAi(aiPhotoFile) : aiPhotoPreview;
+
+      // Upload selected local photo to Cloudinary in parallel when configured
+      const cloudinaryUploadPromise =
+        aiPhotoFile && cloudinaryReady
+          ? uploadImageToCloudinary(aiPhotoFile).catch(() => null)
+          : Promise.resolve(null);
+
+      const [aiRes, uploadedCdnUrl] = await Promise.all([
+        analyzeProductWithAi({
+          mode: aiMode,
+          imageBase64: compressedBase64 || '',
+          imageUrl: aiMode === 'photo' && !compressedBase64 ? fallbackUrl : '',
+          productUrl: aiMode === 'link' ? trimmedLink : '',
+          captionHint: trimmedCaption,
+          mirrorToCloudinary: true
+        }),
+        cloudinaryUploadPromise
+      ]);
+
+      if (aiRes?.blockedBySite && !aiRes?.ok) {
+        setAiStatusMeta({ blockedBySite: true, error: aiRes.error });
+        return;
+      }
+
+      const extracted = aiRes.product || {};
+      const incomingUrls = [
+        ...(uploadedCdnUrl ? [uploadedCdnUrl] : []),
+        ...(Array.isArray(aiRes.extractedImages) ? aiRes.extractedImages : [])
+      ].filter(Boolean);
+
+      setNewProduct((prev) => {
+        const mergedImages = Array.from(new Set([...incomingUrls, ...(prev.images || [])]));
+        return {
+          ...prev,
+          name: extracted.name || prev.name,
+          tagline: extracted.tagline || prev.tagline,
+          category: extracted.category || prev.category,
+          fabric: extracted.fabric || prev.fabric,
+          craft: extracted.craft || prev.craft,
+          color: extracted.color || prev.color,
+          badge: extracted.badge || prev.badge,
+          description: extracted.description || prev.description,
+          blouseInfo: extracted.blouseInfo || prev.blouseInfo,
+          care: extracted.care || prev.care,
+          price: extracted.price ? String(extracted.price) : prev.price,
+          originalPrice: extracted.originalPrice
+            ? String(extracted.originalPrice)
+            : prev.originalPrice,
+          images: mergedImages
+        };
+      });
+
+      setAiStatusMeta({
+        ok: true,
+        providerUsed: aiRes.providerUsed,
+        modelUsed: aiRes.modelUsed,
+        mirroredCount: aiRes.mirroredCount || 0
+      });
+
+      if (onShowToast) {
+        onShowToast(`Auto-filled outfit details via ${aiRes.providerUsed}`);
+      }
+    } catch (error) {
+      showAlert(
+        'AI Auto-Fill Error',
+        error?.message || 'Could not auto-fill product details.',
+        'warning'
+      );
+    } finally {
+      setIsAnalyzingAi(false);
+    }
   };
 
   const handleSettingsSubmit = (e) => {
@@ -1785,6 +1916,249 @@ export default function AdminDashboard({
                     boxShadow: 'var(--md-elevation-1)'
                   }}
                 >
+                  {/* AI Smart Auto-Fill Card (Photo or Link: Groq -> OpenRouter -> Gemini) */}
+                  <div
+                    style={{
+                      gridColumn: '1 / -1',
+                      backgroundColor: 'var(--md-sys-color-surface-container-low)',
+                      border: '1px solid var(--md-sys-color-outline-variant)',
+                      borderRadius: 'var(--md-shape-md)',
+                      padding: '14px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '12px'
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: '8px'
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <Icon name="sparkles" size={17} color="var(--md-sys-color-primary)" />
+                        <div>
+                          <div style={{ fontSize: '13px', fontWeight: '700' }}>
+                            AI Smart Auto-Fill
+                          </div>
+                          <div style={{ fontSize: '11px', color: 'var(--md-sys-color-outline)' }}>
+                            Groq &rarr; OpenRouter &rarr; Gemini &bull; Photo or Product Link
+                          </div>
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', gap: '6px' }}>
+                        {[
+                          { id: 'photo', label: 'From Photo', icon: 'sparkles' },
+                          { id: 'link', label: 'From Link', icon: 'link' }
+                        ].map((tab) => {
+                          const active = aiMode === tab.id;
+                          return (
+                            <button
+                              key={tab.id}
+                              type="button"
+                              onClick={() => {
+                                setAiMode(tab.id);
+                                setAiStatusMeta(null);
+                              }}
+                              style={{
+                                padding: '6px 12px',
+                                borderRadius: 'var(--md-shape-full)',
+                                border: active
+                                  ? 'none'
+                                  : '1px solid var(--md-sys-color-outline-variant)',
+                                backgroundColor: active
+                                  ? 'var(--md-sys-color-primary)'
+                                  : 'var(--md-sys-color-surface-container-lowest)',
+                                color: active ? '#ffffff' : 'var(--md-sys-color-on-surface)',
+                                fontSize: '11px',
+                                fontWeight: '600',
+                                cursor: 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '5px'
+                              }}
+                            >
+                              <Icon name={tab.icon} size={13} />
+                              <span>{tab.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {aiMode === 'photo' ? (
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexWrap: 'wrap',
+                          alignItems: 'center',
+                          gap: '10px'
+                        }}
+                      >
+                        <label
+                          style={{
+                            padding: '8px 14px',
+                            borderRadius: 'var(--md-shape-full)',
+                            border: '1px solid var(--md-sys-color-outline-variant)',
+                            backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+                            fontSize: '12px',
+                            fontWeight: '600',
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px'
+                          }}
+                        >
+                          <Icon name="add" size={14} />
+                          <span>{aiPhotoFile ? aiPhotoFile.name : 'Choose Saree Photo'}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => handleSelectAiPhoto(e.target.files?.[0])}
+                            style={{ display: 'none' }}
+                          />
+                        </label>
+
+                        {aiPhotoPreview && (
+                          <img
+                            src={aiPhotoPreview}
+                            alt="AI preview"
+                            style={{
+                              width: '38px',
+                              height: '46px',
+                              objectFit: 'cover',
+                              borderRadius: 'var(--md-shape-xs)',
+                              border: '1px solid var(--md-sys-color-outline-variant)'
+                            }}
+                          />
+                        )}
+
+                        <input
+                          type="text"
+                          placeholder="Optional price/note hint (e.g. Pure Kanjivaram ₹7990)"
+                          value={aiCaptionHint}
+                          onChange={(e) => setAiCaptionHint(e.target.value)}
+                          style={{ ...inputStyle, flex: '1 1 210px', minWidth: 0 }}
+                        />
+                      </div>
+                    ) : (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        <input
+                          type="url"
+                          placeholder="Paste Amazon, Flipkart, Meesho, Instagram, or Boutique product URL..."
+                          value={aiLinkUrl}
+                          onChange={(e) => setAiLinkUrl(e.target.value)}
+                          style={inputStyle}
+                        />
+                        <div
+                          style={{
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            gap: '8px',
+                            alignItems: 'center'
+                          }}
+                        >
+                          <input
+                            type="text"
+                            placeholder="Fallback: paste Instagram/Meesho caption or price note (optional)"
+                            value={aiCaptionHint}
+                            onChange={(e) => setAiCaptionHint(e.target.value)}
+                            style={{ ...inputStyle, flex: '1 1 220px', minWidth: 0 }}
+                          />
+                          <label
+                            style={{
+                              padding: '8px 12px',
+                              borderRadius: 'var(--md-shape-full)',
+                              border: '1px solid var(--md-sys-color-outline-variant)',
+                              backgroundColor: 'var(--md-sys-color-surface-container-lowest)',
+                              fontSize: '11px',
+                              fontWeight: '600',
+                              cursor: 'pointer',
+                              whiteSpace: 'nowrap'
+                            }}
+                          >
+                            {aiPhotoFile ? 'Screenshot Attached' : '+ Screenshot Fallback'}
+                            <input
+                              type="file"
+                              accept="image/*"
+                              onChange={(e) => handleSelectAiPhoto(e.target.files?.[0])}
+                              style={{ display: 'none' }}
+                            />
+                          </label>
+                        </div>
+                      </div>
+                    )}
+
+                    {aiStatusMeta?.blockedBySite && (
+                      <div
+                        style={{
+                          fontSize: '12px',
+                          backgroundColor: '#fff8e1',
+                          color: '#8d6e00',
+                          border: '1px solid #ffe082',
+                          borderRadius: 'var(--md-shape-sm)',
+                          padding: '9px 12px',
+                          lineHeight: 1.45
+                        }}
+                      >
+                        <strong>Link Restricted:</strong> {aiStatusMeta.error}
+                      </div>
+                    )}
+
+                    {aiStatusMeta?.ok && (
+                      <div
+                        style={{
+                          fontSize: '11px',
+                          color: '#1b5e20',
+                          backgroundColor: '#e8f5e9',
+                          borderRadius: 'var(--md-shape-sm)',
+                          padding: '7px 10px',
+                          fontWeight: '600'
+                        }}
+                      >
+                        Auto-filled via {aiStatusMeta.providerUsed} ({aiStatusMeta.modelUsed})
+                        {aiStatusMeta.mirroredCount > 0
+                          ? ` • Mirrored ${aiStatusMeta.mirroredCount} photo(s) to Cloudinary`
+                          : ''}
+                        . Review below and hit Publish.
+                      </div>
+                    )}
+
+                    <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                      <button
+                        type="button"
+                        disabled={isAnalyzingAi}
+                        onClick={handleRunAiAutoFill}
+                        style={{
+                          backgroundColor: 'var(--md-sys-color-primary-container)',
+                          color: 'var(--md-sys-color-on-primary-container)',
+                          border: 'none',
+                          padding: '8px 16px',
+                          borderRadius: 'var(--md-shape-full)',
+                          fontSize: '12px',
+                          fontWeight: '700',
+                          cursor: isAnalyzingAi ? 'wait' : 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px'
+                        }}
+                      >
+                        <Icon name="sparkles" size={14} />
+                        <span>
+                          {isAnalyzingAi
+                            ? 'Analyzing with AI...'
+                            : aiMode === 'link'
+                              ? 'Auto-Fill from Link'
+                              : 'Auto-Fill from Photo'}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+
                   <input
                     type="text"
                     placeholder="Outfit Name *"
@@ -1835,10 +2209,45 @@ export default function AdminDashboard({
                   />
                   <input
                     type="text"
+                    placeholder="Color (e.g. Rose Gold)"
+                    value={newProduct.color}
+                    onChange={(e) => setNewProduct({ ...newProduct, color: e.target.value })}
+                    style={inputStyle}
+                  />
+                  <input
+                    type="text"
+                    placeholder="Badge (e.g. New Arrival)"
+                    value={newProduct.badge}
+                    onChange={(e) => setNewProduct({ ...newProduct, badge: e.target.value })}
+                    style={inputStyle}
+                  />
+                  <input
+                    type="text"
                     placeholder="Tagline"
                     value={newProduct.tagline}
                     onChange={(e) => setNewProduct({ ...newProduct, tagline: e.target.value })}
+                    style={{ ...inputStyle, gridColumn: '1 / -1' }}
+                  />
+                  <input
+                    type="text"
+                    placeholder="Blouse / Stitching Note"
+                    value={newProduct.blouseInfo}
+                    onChange={(e) => setNewProduct({ ...newProduct, blouseInfo: e.target.value })}
                     style={inputStyle}
+                  />
+                  <input
+                    type="text"
+                    placeholder="Garment Care Note"
+                    value={newProduct.care}
+                    onChange={(e) => setNewProduct({ ...newProduct, care: e.target.value })}
+                    style={inputStyle}
+                  />
+                  <textarea
+                    rows={3}
+                    placeholder="Product Description (drape, border detailing, occasions...)"
+                    value={newProduct.description}
+                    onChange={(e) => setNewProduct({ ...newProduct, description: e.target.value })}
+                    style={{ ...inputStyle, gridColumn: '1 / -1', resize: 'vertical' }}
                   />
                   <div style={{ gridColumn: '1 / -1' }}>
                     <ProductPhotoManager

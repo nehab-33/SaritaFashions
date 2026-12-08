@@ -21,7 +21,7 @@ A modern, mobile-first boutique e-commerce web application & PWA for Indian ethn
 - **Firebase Email/Password Auth:** Protected by server-verified Firebase Authentication (`VITE_ADMIN_EMAIL` whitelist; supports username or full email sign-in).
 - **Overview Dashboard:** Gross revenue, active fulfillments, pending UPI verifications, live stock counts, and Firestore connection status.
 - **Orders & Dispatch:** Search and filter (`All`, `Unverified UPI`, `COD`, `Active`, `Delivered`, `Cancelled`), verify UPI UTR transfers, update fulfillment stages, and attach courier name + AWB tracking numbers.
-- **Catalog & Stock Control:** Add new outfits with Cloudinary photo upload, edit pricing/MRP/badges/photos inline, toggle `In Stock` / `Sold Out`, or delete products directly in Firestore.
+- **Catalog & Stock Control:** Add new outfits with **AI Auto-Fill (Photo or Product Link via Groq &rarr; OpenRouter &rarr; Gemini)**, Cloudinary photo upload/mirroring, inline price/photo editing, `In Stock` / `Sold Out` toggles, and Firestore deletion.
 - **Customers Directory:** View registered customers, saved delivery addresses, active bag/wishlist counts, and lifetime spend.
 - **Store & UPI Settings:** Update UPI VPA, merchant display name, and stylist WhatsApp number dynamically across the storefront with live test QR preview.
 
@@ -39,8 +39,9 @@ A modern, mobile-first boutique e-commerce web application & PWA for Indian ethn
 ## Project Structure
 
 ```text
-├── netlify/functions/
-│   └── telegram-order.js       # Serverless Telegram order notification handler
+│   └── functions/
+│       ├── analyze-product.js  # Auth-protected AI Product Auto-Fill (Groq -> OpenRouter -> Gemini)
+│       └── telegram-order.js   # Serverless Telegram order notification handler
 ├── public/
 │   ├── icons/                  # PWA manifest icons (192, 512, maskable-512)
 │   ├── images/                 # Brand logo (product photos hosted via Cloudinary CDN)
@@ -51,6 +52,7 @@ A modern, mobile-first boutique e-commerce web application & PWA for Indian ethn
 │   ├── config/storeConfig.js   # Env-driven defaults & WhatsApp URL helper
 │   ├── data/                   # Order tracking stages
 │   ├── services/
+│   │   ├── aiProductService.js # Client helper for AI Photo/Link product auto-fill
 │   │   ├── cloudinaryService.js # Unsigned Cloudinary photo upload & auto WebP optimization
 │   │   ├── firebase.js         # Firebase App, Google OAuth, Admin Email/Password Auth
 │   │   ├── firestoreService.js # Real-time Firestore sync (products, orders, customers, settings)
@@ -118,11 +120,14 @@ The repository includes `netlify.toml` configured for Vite builds (`dist`), SPA 
 Set these **Environment Variables** in your Netlify dashboard:
 
 - **Client-side (`VITE_*`):** Same public Firebase & storefront variables from `.env` (`VITE_FIREBASE_*`, `VITE_ADMIN_EMAIL`, `VITE_BOUTIQUE_*`).
-- **Server-side only (do NOT prefix with `VITE_`):**
+- **Serverless only (do NOT prefix with `VITE_`):**
   - `TELEGRAM_BOT_TOKEN`
   - `TELEGRAM_CHAT_ID`
+  - `GROQ_API_KEY` _(AI Auto-Fill priority 1)_
+  - `OPENROUTER_API_KEY` _(AI Auto-Fill fallback 2)_
+  - `GEMINI_API_KEY` _(AI Auto-Fill fallback 3)_
 
-Keep `VITE_TELEGRAM_BOT_TOKEN` and `VITE_TELEGRAM_CHAT_ID` unset in production so your Telegram bot token stays server-side inside `netlify/functions/telegram-order.js`.
+Keep `VITE_TELEGRAM_BOT_TOKEN`, `VITE_TELEGRAM_CHAT_ID`, and all AI keys off `VITE_*` prefixes so tokens/keys remain strictly server-side inside Netlify Functions. To test AI Auto-Fill locally, run `npx netlify dev`.
 
 ---
 
