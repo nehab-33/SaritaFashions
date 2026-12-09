@@ -23,30 +23,6 @@ export default function Header({
         borderBottom: '1px solid var(--md-sys-color-outline-variant)'
       }}
     >
-      {/* Top Announcement Bar */}
-      <div
-        className="sf-announcement"
-        style={{
-          backgroundColor: 'var(--md-sys-color-primary)',
-          color: 'var(--md-sys-color-on-primary)',
-          fontWeight: '500',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '8px',
-          letterSpacing: '0.4px',
-          textAlign: 'center'
-        }}
-      >
-        <Icon name="truck" size={15} color="var(--md-sys-color-on-primary)" />
-        <span className="sf-announcement-full">
-          Free Express Shipping Across India on Orders Above ₹3,000 | Worldwide Dispatch Available
-        </span>
-        <span className="sf-announcement-mobile">
-          Free Shipping Above ₹3,000 &bull; Worldwide Dispatch
-        </span>
-      </div>
-
       {/* Main Navigation Bar */}
       <div className="sf-header-main">
         {/* Brand Logo */}
