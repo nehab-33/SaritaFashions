@@ -68,7 +68,17 @@ export default function CartDrawer({
   // Bill calculations
   const totalUnits = getTotalCartUnits(cartItems);
   const subtotal = cartItems.reduce((acc, item) => acc + item.price * getItemQuantity(item), 0);
-  const shipping = subtotal >= 3000 || subtotal === 0 ? 0 : 150;
+  const deliveryMode =
+    storeSettings?.deliveryMode === 'free' || storeSettings?.deliveryMode === 'paid'
+      ? storeSettings.deliveryMode
+      : 'not_set';
+  const configuredDeliveryCharge = Math.max(
+    0,
+    Math.round(Number(storeSettings?.deliveryCharge) || 0)
+  );
+  const shipping = subtotal === 0 ? 0 : deliveryMode === 'paid' ? configuredDeliveryCharge : 0;
+  const showDeliveryLine =
+    subtotal > 0 && (deliveryMode === 'free' || (deliveryMode === 'paid' && shipping > 0));
   const codFee = paymentMethod === 'COD' ? 60 : 0;
   const total = subtotal + shipping + codFee;
 
@@ -112,6 +122,7 @@ export default function CartDrawer({
       })),
       subtotal,
       shipping,
+      deliveryMode,
       codFee,
       totalAmount: total,
       paymentMethod,
@@ -604,7 +615,7 @@ export default function CartDrawer({
                     <span style={{ fontSize: '12px', fontWeight: '700' }}>UPI / QR Pay</span>
                   </div>
                   <span style={{ fontSize: '10px', color: '#188038', paddingLeft: '20px' }}>
-                    100% Free Shipping
+                    No Handling Fee
                   </span>
                 </div>
 
@@ -680,16 +691,20 @@ export default function CartDrawer({
                 <span>Subtotal</span>
                 <span>₹{subtotal.toLocaleString('en-IN')}</span>
               </div>
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  color: shipping === 0 ? '#188038' : 'inherit'
-                }}
-              >
-                <span>Express Shipping</span>
-                <span>{shipping === 0 ? 'FREE' : `₹${shipping}`}</span>
-              </div>
+              {showDeliveryLine && (
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    color: deliveryMode === 'free' ? '#188038' : 'inherit'
+                  }}
+                >
+                  <span>Delivery Charges</span>
+                  <span>
+                    {deliveryMode === 'free' ? 'FREE' : `₹${shipping.toLocaleString('en-IN')}`}
+                  </span>
+                </div>
+              )}
               {paymentMethod === 'COD' && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', color: '#c25e00' }}>
                   <span>COD Handling Charge</span>

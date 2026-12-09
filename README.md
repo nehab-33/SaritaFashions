@@ -11,7 +11,7 @@ A modern, mobile-first boutique e-commerce web application & PWA for Indian ethn
 - **Curated Catalog & Live Search:** Browse sarees, bridal lehenga sarees, and suits/dresses with instant category filtering and keyword search across fabric, craft, color, and title.
 - **Interactive Product Cards & Quick View:** Multi-angle swipeable/draggable image carousels, custom tailoring add-ons (blouse stitching & fall/pico edging), wishlist saving, and direct WhatsApp stylist consultation.
 - **Flexible Checkout & Order Tracking:**
-  - Dynamic **UPI QR** checkout (`upi://pay`) with payment reference/UTR submission (free shipping on prepaid UPI) and **Cash on Delivery (COD)** support.
+  - Dynamic **UPI QR** checkout (`upi://pay`) with payment reference/UTR submission (no handling fee) and **Cash on Delivery (COD)** support, with admin-configurable delivery charges.
   - Real-time **5-step My Orders tracker** (`Order Confirmed` &rarr; `Stitching & Packing` &rarr; `Dispatched / Shipped` &rarr; `Out for Delivery` &rarr; `Delivered`) with courier partner & one-tap **Copy AWB** support.
 - **Google 1-Tap Sign-In + Mobile Sync:** Firebase Google OAuth with mandatory 10-digit delivery phone setup on first login, syncing customer profiles, saved delivery addresses, shopping bag, and wishlist in Cloud Firestore.
 - **Installable PWA:** Web app manifest (`public/manifest.webmanifest`), maskable & circular app icons, and service worker (`public/sw.js`) for offline shell support.

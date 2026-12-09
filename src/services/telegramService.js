@@ -43,8 +43,7 @@ export function formatTelegramOrderMessage(order) {
 ${itemsText}
 
 💰 *Subtotal:* ₹${order.subtotal?.toLocaleString('en-IN') || order.totalAmount}
-🚚 *Shipping:* ${order.shipping === 0 ? 'FREE' : `₹${order.shipping}`}
-${order.codFee ? `🏷️ *COD Fee:* +₹${order.codFee}\n` : ''}💵 *Total Amount:* *₹${order.totalAmount.toLocaleString('en-IN')}*
+${order.deliveryMode === 'free' || Number(order.shipping) > 0 ? `🚚 *Delivery:* ${order.deliveryMode === 'free' || Number(order.shipping) === 0 ? 'FREE' : `₹${Number(order.shipping).toLocaleString('en-IN')}`}\n` : ''}${order.codFee ? `🏷️ *COD Fee:* +₹${order.codFee}\n` : ''}💵 *Total Amount:* *₹${order.totalAmount.toLocaleString('en-IN')}*
 
 ━━━━━━━━━━━━━━━━━━━━
 ${paymentDetails}

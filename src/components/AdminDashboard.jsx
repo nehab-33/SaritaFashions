@@ -674,10 +674,25 @@ export default function AdminDashboard({
       return;
     }
 
+    const deliveryMode = ['not_set', 'free', 'paid'].includes(settingsDraft.deliveryMode)
+      ? settingsDraft.deliveryMode
+      : 'not_set';
+    const parsedDeliveryCharge = Math.round(Number(settingsDraft.deliveryCharge) || 0);
+    if (deliveryMode === 'paid' && parsedDeliveryCharge <= 0) {
+      showAlert(
+        'Invalid Delivery Charge',
+        'Please enter a delivery fee greater than ₹0 or switch Delivery Charges Policy to Not Set / Free.',
+        'warning'
+      );
+      return;
+    }
+
     onSaveStoreSettings({
       upiId: settingsDraft.upiId.trim(),
       merchantName: settingsDraft.merchantName.trim() || 'Sarita Fashions',
-      whatsappPhone: cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone
+      whatsappPhone: cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone,
+      deliveryMode,
+      deliveryCharge: deliveryMode === 'paid' ? parsedDeliveryCharge : 0
     });
     if (onShowToast) onShowToast('Boutique UPI & Contact settings saved!');
   };
@@ -1496,6 +1511,23 @@ export default function AdminDashboard({
                           {storeSettings.whatsappPhone
                             ? `+${storeSettings.whatsappPhone}`
                             : 'Not configured'}
+                        </strong>
+                      </div>
+                      <div>
+                        <span style={{ color: 'var(--md-sys-color-outline)' }}>
+                          Delivery Charges:
+                        </span>{' '}
+                        <strong
+                          style={{
+                            color: storeSettings.deliveryMode === 'free' ? '#188038' : 'inherit'
+                          }}
+                        >
+                          {storeSettings.deliveryMode === 'free'
+                            ? 'FREE Delivery'
+                            : storeSettings.deliveryMode === 'paid' &&
+                                Number(storeSettings.deliveryCharge) > 0
+                              ? `₹${Number(storeSettings.deliveryCharge).toLocaleString('en-IN')}`
+                              : 'Not Set (Hidden)'}
                         </strong>
                       </div>
                     </div>
@@ -2856,6 +2888,71 @@ export default function AdminDashboard({
                     style={inputStyle}
                   />
                 </div>
+
+                <div>
+                  <label
+                    style={{
+                      fontSize: '12px',
+                      fontWeight: '600',
+                      display: 'block',
+                      marginBottom: '6px'
+                    }}
+                  >
+                    Delivery Charges Policy
+                  </label>
+                  <select
+                    value={settingsDraft.deliveryMode || 'not_set'}
+                    onChange={(e) => {
+                      const nextMode = e.target.value;
+                      setSettingsDraft({
+                        ...settingsDraft,
+                        deliveryMode: nextMode,
+                        deliveryCharge: nextMode === 'paid' ? settingsDraft.deliveryCharge || '' : 0
+                      });
+                    }}
+                    style={inputStyle}
+                  >
+                    <option value="not_set">Not Set (Do not show delivery charges)</option>
+                    <option value="free">Free Delivery (Show FREE in checkout)</option>
+                    <option value="paid">Fixed Delivery Charge (₹)</option>
+                  </select>
+                  <p
+                    style={{
+                      fontSize: '11px',
+                      color: 'var(--md-sys-color-outline)',
+                      margin: '5px 0 0 0'
+                    }}
+                  >
+                    When Not Set, shoppers won&apos;t see any delivery line or free-shipping
+                    promise.
+                  </p>
+                </div>
+
+                {(settingsDraft.deliveryMode || 'not_set') === 'paid' && (
+                  <div>
+                    <label
+                      style={{
+                        fontSize: '12px',
+                        fontWeight: '600',
+                        display: 'block',
+                        marginBottom: '6px'
+                      }}
+                    >
+                      Fixed Delivery Fee (₹)
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      step="1"
+                      placeholder="e.g. 120"
+                      value={settingsDraft.deliveryCharge || ''}
+                      onChange={(e) =>
+                        setSettingsDraft({ ...settingsDraft, deliveryCharge: e.target.value })
+                      }
+                      style={inputStyle}
+                    />
+                  </div>
+                )}
 
                 <button
                   type="submit"
