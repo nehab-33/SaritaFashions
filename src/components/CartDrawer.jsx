@@ -3,7 +3,7 @@ import Icon from './Icon';
 import AlertDialog from './AlertDialog';
 import UpiPaymentModal from './UpiPaymentModal';
 import { sendOrderToTelegram } from '../services/telegramService';
-import { buildWhatsAppUrl } from '../config/storeConfig';
+import { buildWhatsAppUrl, resolveFeePolicy } from '../config/storeConfig';
 import { getItemQuantity, getTotalCartUnits } from '../utils/fashionHelpers';
 
 export default function CartDrawer({
@@ -68,18 +68,17 @@ export default function CartDrawer({
   // Bill calculations
   const totalUnits = getTotalCartUnits(cartItems);
   const subtotal = cartItems.reduce((acc, item) => acc + item.price * getItemQuantity(item), 0);
-  const deliveryMode =
-    storeSettings?.deliveryMode === 'free' || storeSettings?.deliveryMode === 'paid'
-      ? storeSettings.deliveryMode
-      : 'not_set';
-  const configuredDeliveryCharge = Math.max(
-    0,
-    Math.round(Number(storeSettings?.deliveryCharge) || 0)
+  const deliveryPolicy = resolveFeePolicy(
+    storeSettings?.deliveryMode,
+    storeSettings?.deliveryCharge
   );
-  const shipping = subtotal === 0 ? 0 : deliveryMode === 'paid' ? configuredDeliveryCharge : 0;
-  const showDeliveryLine =
-    subtotal > 0 && (deliveryMode === 'free' || (deliveryMode === 'paid' && shipping > 0));
-  const codFee = paymentMethod === 'COD' ? 60 : 0;
+  const codPolicy = resolveFeePolicy(storeSettings?.codMode, storeSettings?.codFee);
+  const deliveryMode = deliveryPolicy.mode;
+  const shipping = subtotal === 0 ? 0 : deliveryPolicy.fee;
+  const showDeliveryLine = subtotal > 0 && deliveryPolicy.enabled;
+  const isCodEnabled = codPolicy.enabled;
+  const activePaymentMethod = isCodEnabled ? paymentMethod : 'UPI';
+  const codFee = activePaymentMethod === 'COD' ? codPolicy.fee : 0;
   const total = subtotal + shipping + codFee;
 
   const validateCustomerDetails = () => {
@@ -125,13 +124,13 @@ export default function CartDrawer({
       deliveryMode,
       codFee,
       totalAmount: total,
-      paymentMethod,
+      paymentMethod: activePaymentMethod,
       date: new Date().toISOString(),
       trackingStage: 'Order Confirmed',
       paymentVerified: false
     };
 
-    if (paymentMethod === 'UPI') {
+    if (activePaymentMethod === 'UPI') {
       // Launch Dynamic UPI QR Modal
       setActiveUpiOrder(currentOrder);
     } else {
@@ -583,17 +582,17 @@ export default function CartDrawer({
                 Select Payment Method:
               </label>
 
-              <div className="sf-form-grid-2">
+              <div className={isCodEnabled ? 'sf-form-grid-2' : undefined}>
                 {/* UPI Option */}
                 <div
                   onClick={() => setPaymentMethod('UPI')}
                   style={{
                     border:
-                      paymentMethod === 'UPI'
+                      activePaymentMethod === 'UPI'
                         ? '2px solid var(--md-sys-color-primary)'
                         : '1px solid var(--md-sys-color-outline-variant)',
                     backgroundColor:
-                      paymentMethod === 'UPI'
+                      activePaymentMethod === 'UPI'
                         ? 'var(--md-sys-color-surface-container-low)'
                         : 'transparent',
                     borderRadius: 'var(--md-shape-md)',
@@ -609,68 +608,74 @@ export default function CartDrawer({
                     <input
                       type="radio"
                       name="paymentMethod"
-                      checked={paymentMethod === 'UPI'}
+                      checked={activePaymentMethod === 'UPI'}
                       onChange={() => setPaymentMethod('UPI')}
                     />
                     <span style={{ fontSize: '12px', fontWeight: '700' }}>UPI / QR Pay</span>
                   </div>
                   <span style={{ fontSize: '10px', color: '#188038', paddingLeft: '20px' }}>
-                    No Handling Fee
+                    {isCodEnabled ? 'No Handling Fee' : 'Instant QR Payment'}
                   </span>
                 </div>
 
                 {/* COD Option */}
-                <div
-                  onClick={() => {
-                    if (hasCustomStitching) {
-                      showAlert(
-                        'COD Not Allowed',
-                        'Custom-tailored and bespoke stitched blouse orders require prepaid UPI payment.',
-                        'warning'
-                      );
-                      return;
-                    }
-                    setPaymentMethod('COD');
-                  }}
-                  style={{
-                    border:
-                      paymentMethod === 'COD'
-                        ? '2px solid var(--md-sys-color-primary)'
-                        : '1px solid var(--md-sys-color-outline-variant)',
-                    backgroundColor:
-                      paymentMethod === 'COD'
-                        ? 'var(--md-sys-color-surface-container-low)'
-                        : 'transparent',
-                    borderRadius: 'var(--md-shape-md)',
-                    padding: '10px 12px',
-                    cursor: hasCustomStitching ? 'not-allowed' : 'pointer',
-                    opacity: hasCustomStitching ? 0.6 : 1,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '2px',
-                    transition: 'all 0.2s'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <input
-                      type="radio"
-                      name="paymentMethod"
-                      checked={paymentMethod === 'COD'}
-                      disabled={hasCustomStitching}
-                      onChange={() => setPaymentMethod('COD')}
-                    />
-                    <span style={{ fontSize: '12px', fontWeight: '700' }}>Cash on Delivery</span>
-                  </div>
-                  <span
+                {isCodEnabled && (
+                  <div
+                    onClick={() => {
+                      if (hasCustomStitching) {
+                        showAlert(
+                          'COD Not Allowed',
+                          'Custom-tailored and bespoke stitched blouse orders require prepaid UPI payment.',
+                          'warning'
+                        );
+                        return;
+                      }
+                      setPaymentMethod('COD');
+                    }}
                     style={{
-                      fontSize: '10px',
-                      color: hasCustomStitching ? '#d93025' : 'var(--md-sys-color-outline)',
-                      paddingLeft: '20px'
+                      border:
+                        activePaymentMethod === 'COD'
+                          ? '2px solid var(--md-sys-color-primary)'
+                          : '1px solid var(--md-sys-color-outline-variant)',
+                      backgroundColor:
+                        activePaymentMethod === 'COD'
+                          ? 'var(--md-sys-color-surface-container-low)'
+                          : 'transparent',
+                      borderRadius: 'var(--md-shape-md)',
+                      padding: '10px 12px',
+                      cursor: hasCustomStitching ? 'not-allowed' : 'pointer',
+                      opacity: hasCustomStitching ? 0.6 : 1,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '2px',
+                      transition: 'all 0.2s'
                     }}
                   >
-                    {hasCustomStitching ? 'Disabled (Custom Stitch)' : '+₹60 Handling Fee'}
-                  </span>
-                </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <input
+                        type="radio"
+                        name="paymentMethod"
+                        checked={activePaymentMethod === 'COD'}
+                        disabled={hasCustomStitching}
+                        onChange={() => setPaymentMethod('COD')}
+                      />
+                      <span style={{ fontSize: '12px', fontWeight: '700' }}>Cash on Delivery</span>
+                    </div>
+                    <span
+                      style={{
+                        fontSize: '10px',
+                        color: hasCustomStitching ? '#d93025' : 'var(--md-sys-color-outline)',
+                        paddingLeft: '20px'
+                      }}
+                    >
+                      {hasCustomStitching
+                        ? 'Disabled (Custom Stitch)'
+                        : codPolicy.mode === 'free'
+                          ? 'No Extra Fee'
+                          : `+₹${codPolicy.fee.toLocaleString('en-IN')} Handling Fee`}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -705,10 +710,10 @@ export default function CartDrawer({
                   </span>
                 </div>
               )}
-              {paymentMethod === 'COD' && (
+              {activePaymentMethod === 'COD' && codFee > 0 && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', color: '#c25e00' }}>
                   <span>COD Handling Charge</span>
-                  <span>+₹{codFee}</span>
+                  <span>+₹{codFee.toLocaleString('en-IN')}</span>
                 </div>
               )}
               <div
@@ -748,11 +753,15 @@ export default function CartDrawer({
                   boxShadow: 'var(--md-elevation-1)'
                 }}
               >
-                <Icon name={paymentMethod === 'UPI' ? 'spa' : 'truck'} size={17} color="#ffffff" />
+                <Icon
+                  name={activePaymentMethod === 'UPI' ? 'spa' : 'truck'}
+                  size={17}
+                  color="#ffffff"
+                />
                 <span>
                   {orderPlaced
                     ? 'Confirming COD Order...'
-                    : paymentMethod === 'UPI'
+                    : activePaymentMethod === 'UPI'
                       ? `Pay ₹${total.toLocaleString('en-IN')} via UPI / Dynamic QR`
                       : `Place Cash on Delivery Order (₹${total.toLocaleString('en-IN')})`}
                 </span>

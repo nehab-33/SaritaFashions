@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import Icon from './Icon';
-import { buildWhatsAppUrl } from '../config/storeConfig';
+import { buildWhatsAppUrl, resolveFeePolicy } from '../config/storeConfig';
 import {
   getAvailableSizes,
   getCartItemKey,
@@ -20,7 +20,7 @@ export default function ProductModal({
 }) {
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [stitchedBlouse, setStitchedBlouse] = useState(false);
-  const [fallPico, setFallPico] = useState(true);
+  const [fallPico, setFallPico] = useState(false);
   const [selectedSize, setSelectedSize] = useState(() => getDefaultSizeForProduct(product));
   const [dragOffset, setDragOffset] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
@@ -32,18 +32,27 @@ export default function ProductModal({
   const isInStock = product.inStock !== false;
   const images = Array.isArray(product?.images) ? product.images.filter(Boolean) : [];
   const totalImages = Math.max(1, images.length);
-  const availableSizes = getAvailableSizes(product, stitchedBlouse);
+  const fallPicoPolicy = resolveFeePolicy(storeSettings?.fallPicoMode, storeSettings?.fallPicoFee);
+  const stitchedBlousePolicy = resolveFeePolicy(
+    storeSettings?.stitchedBlouseMode,
+    storeSettings?.stitchedBlouseFee
+  );
+  const effectiveFallPico = fallPicoPolicy.enabled && fallPico;
+  const effectiveStitchedBlouse = stitchedBlousePolicy.enabled && stitchedBlouse;
+  const availableSizes = getAvailableSizes(product, effectiveStitchedBlouse);
   const effectiveSize = availableSizes.includes(selectedSize)
     ? selectedSize
     : availableSizes[0] || 'Free Size';
 
-  const extraCost = (stitchedBlouse ? 899 : 0) + (fallPico ? 199 : 0);
+  const extraCost =
+    (effectiveStitchedBlouse ? stitchedBlousePolicy.fee : 0) +
+    (effectiveFallPico ? fallPicoPolicy.fee : 0);
   const finalPrice = product.price + extraCost;
 
   const currentCandidateKey = getCartItemKey({
     id: product.id,
     selectedSize: effectiveSize,
-    addons: { stitchedBlouse, fallPico }
+    addons: { stitchedBlouse: effectiveStitchedBlouse, fallPico: effectiveFallPico }
   });
   const inBagExactQty = cartItems
     .filter((item) => getCartItemKey(item) === currentCandidateKey)
@@ -94,7 +103,7 @@ export default function ProductModal({
     }
   };
 
-  const stylistMessage = `Hi Sarita Fashions Stylist,\nI have a query about:\n- Item: ${product.name}\n- Size: ${effectiveSize}\n- Price: ₹${finalPrice} (Base: ₹${product.price}${stitchedBlouse ? ' + Stitched Blouse' : ''}${fallPico ? ' + Fall & Pico' : ''})\n- Fabric: ${product.fabric}\nCould you help with sizing, fabric feel, or delivery timelines?`;
+  const stylistMessage = `Hi Sarita Fashions Stylist,\nI have a query about:\n- Item: ${product.name}\n- Size: ${effectiveSize}\n- Price: ₹${finalPrice} (Base: ₹${product.price}${effectiveStitchedBlouse ? ' + Stitched Blouse' : ''}${effectiveFallPico ? ' + Fall & Pico' : ''})\n- Fabric: ${product.fabric}\nCould you help with sizing, fabric feel, or delivery timelines?`;
   const waUrl = buildWhatsAppUrl(storeSettings?.whatsappPhone, stylistMessage);
 
   const handleWhatsAppInquiry = () => {
@@ -390,7 +399,7 @@ export default function ProductModal({
                 }}
               >
                 <label style={{ fontSize: '13px', fontWeight: '600' }}>
-                  {stitchedBlouse && !usesStandardSizes(product)
+                  {effectiveStitchedBlouse && !usesStandardSizes(product)
                     ? 'Select Stitched Blouse Size:'
                     : 'Select Size:'}
                 </label>
@@ -434,59 +443,77 @@ export default function ProductModal({
             </div>
 
             {/* Tailoring & Fall Add-ons */}
-            <div style={{ marginBottom: '22px' }}>
-              <label
-                style={{
-                  fontSize: '13px',
-                  fontWeight: '600',
-                  display: 'block',
-                  marginBottom: '8px'
-                }}
-              >
-                Custom Boutique Add-Ons:
-              </label>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            {(fallPicoPolicy.enabled || stitchedBlousePolicy.enabled) && (
+              <div style={{ marginBottom: '22px' }}>
                 <label
                   style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
                     fontSize: '13px',
-                    cursor: 'pointer'
+                    fontWeight: '600',
+                    display: 'block',
+                    marginBottom: '8px'
                   }}
                 >
-                  <input
-                    type="checkbox"
-                    checked={fallPico}
-                    onChange={(e) => setFallPico(e.target.checked)}
-                  />
-                  <span>Include Saree Fall, Edging & Pico (+₹199)</span>
+                  Custom Boutique Add-Ons:
                 </label>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {fallPicoPolicy.enabled && (
+                    <label
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        fontSize: '13px',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={effectiveFallPico}
+                        onChange={(e) => setFallPico(e.target.checked)}
+                      />
+                      <span>
+                        Include Saree Fall, Edging &amp; Pico (
+                        {fallPicoPolicy.mode === 'free'
+                          ? 'Complimentary'
+                          : `+₹${fallPicoPolicy.fee.toLocaleString('en-IN')}`}
+                        )
+                      </span>
+                    </label>
+                  )}
 
-                <label
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    fontSize: '13px',
-                    cursor: 'pointer'
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={stitchedBlouse}
-                    onChange={(e) => {
-                      const checked = e.target.checked;
-                      setStitchedBlouse(checked);
-                      if (checked && selectedSize === 'Free Size') {
-                        setSelectedSize('M');
-                      }
-                    }}
-                  />
-                  <span>Custom Stitch Blouse to Measurement (+₹899)</span>
-                </label>
+                  {stitchedBlousePolicy.enabled && (
+                    <label
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        fontSize: '13px',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={effectiveStitchedBlouse}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          setStitchedBlouse(checked);
+                          if (checked && selectedSize === 'Free Size') {
+                            setSelectedSize('M');
+                          }
+                        }}
+                      />
+                      <span>
+                        Custom Stitch Blouse to Measurement (
+                        {stitchedBlousePolicy.mode === 'free'
+                          ? 'Complimentary'
+                          : `+₹${stitchedBlousePolicy.fee.toLocaleString('en-IN')}`}
+                        )
+                      </span>
+                    </label>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Action CTAs */}
             <div
@@ -501,7 +528,10 @@ export default function ProductModal({
                     price: finalPrice,
                     selectedSize: effectiveSize,
                     quantity: 1,
-                    addons: { stitchedBlouse, fallPico }
+                    addons: {
+                      stitchedBlouse: effectiveStitchedBlouse,
+                      fallPico: effectiveFallPico
+                    }
                   });
                   onClose();
                 }}

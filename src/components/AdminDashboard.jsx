@@ -15,6 +15,7 @@ import {
   uploadImageToCloudinary
 } from '../services/cloudinaryService';
 import { analyzeProductWithAi, compressImageForAi } from '../services/aiProductService';
+import { STORE_CHARGE_FIELDS, resolveFeePolicy } from '../config/storeConfig';
 
 const INITIAL_NEW_PRODUCT = {
   name: '',
@@ -674,27 +675,31 @@ export default function AdminDashboard({
       return;
     }
 
-    const deliveryMode = ['not_set', 'free', 'paid'].includes(settingsDraft.deliveryMode)
-      ? settingsDraft.deliveryMode
-      : 'not_set';
-    const parsedDeliveryCharge = Math.round(Number(settingsDraft.deliveryCharge) || 0);
-    if (deliveryMode === 'paid' && parsedDeliveryCharge <= 0) {
-      showAlert(
-        'Invalid Delivery Charge',
-        'Please enter a delivery fee greater than ₹0 or switch Delivery Charges Policy to Not Set / Free.',
-        'warning'
-      );
-      return;
+    const normalizedCharges = {};
+    for (const field of STORE_CHARGE_FIELDS) {
+      const mode = ['not_set', 'free', 'paid'].includes(settingsDraft[field.modeKey])
+        ? settingsDraft[field.modeKey]
+        : 'not_set';
+      const parsedAmount = Math.round(Number(settingsDraft[field.amountKey]) || 0);
+      if (mode === 'paid' && parsedAmount <= 0) {
+        showAlert(
+          `Invalid ${field.overviewLabel}`,
+          `Please enter a fee greater than ₹0 for "${field.overviewLabel}" or switch it to Not Set / Free.`,
+          'warning'
+        );
+        return;
+      }
+      normalizedCharges[field.modeKey] = mode;
+      normalizedCharges[field.amountKey] = mode === 'paid' ? parsedAmount : 0;
     }
 
     onSaveStoreSettings({
       upiId: settingsDraft.upiId.trim(),
       merchantName: settingsDraft.merchantName.trim() || 'Sarita Fashions',
       whatsappPhone: cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone,
-      deliveryMode,
-      deliveryCharge: deliveryMode === 'paid' ? parsedDeliveryCharge : 0
+      ...normalizedCharges
     });
-    if (onShowToast) onShowToast('Boutique UPI & Contact settings saved!');
+    if (onShowToast) onShowToast('Boutique UPI & Store settings saved!');
   };
 
   const inputStyle = {
@@ -1513,23 +1518,30 @@ export default function AdminDashboard({
                             : 'Not configured'}
                         </strong>
                       </div>
-                      <div>
-                        <span style={{ color: 'var(--md-sys-color-outline)' }}>
-                          Delivery Charges:
-                        </span>{' '}
-                        <strong
-                          style={{
-                            color: storeSettings.deliveryMode === 'free' ? '#188038' : 'inherit'
-                          }}
-                        >
-                          {storeSettings.deliveryMode === 'free'
-                            ? 'FREE Delivery'
-                            : storeSettings.deliveryMode === 'paid' &&
-                                Number(storeSettings.deliveryCharge) > 0
-                              ? `₹${Number(storeSettings.deliveryCharge).toLocaleString('en-IN')}`
-                              : 'Not Set (Hidden)'}
-                        </strong>
-                      </div>
+                      {STORE_CHARGE_FIELDS.map((field) => {
+                        const policy = resolveFeePolicy(
+                          storeSettings[field.modeKey],
+                          storeSettings[field.amountKey]
+                        );
+                        return (
+                          <div key={field.key}>
+                            <span style={{ color: 'var(--md-sys-color-outline)' }}>
+                              {field.overviewLabel}:
+                            </span>{' '}
+                            <strong
+                              style={{
+                                color: policy.mode === 'free' ? '#188038' : 'inherit'
+                              }}
+                            >
+                              {policy.mode === 'free'
+                                ? field.freeBadge
+                                : policy.mode === 'paid'
+                                  ? `₹${policy.fee.toLocaleString('en-IN')}`
+                                  : 'Not Set (Hidden)'}
+                            </strong>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
 
@@ -2889,70 +2901,78 @@ export default function AdminDashboard({
                   />
                 </div>
 
-                <div>
-                  <label
-                    style={{
-                      fontSize: '12px',
-                      fontWeight: '600',
-                      display: 'block',
-                      marginBottom: '6px'
-                    }}
-                  >
-                    Delivery Charges Policy
-                  </label>
-                  <select
-                    value={settingsDraft.deliveryMode || 'not_set'}
-                    onChange={(e) => {
-                      const nextMode = e.target.value;
-                      setSettingsDraft({
-                        ...settingsDraft,
-                        deliveryMode: nextMode,
-                        deliveryCharge: nextMode === 'paid' ? settingsDraft.deliveryCharge || '' : 0
-                      });
-                    }}
-                    style={inputStyle}
-                  >
-                    <option value="not_set">Not Set (Do not show delivery charges)</option>
-                    <option value="free">Free Delivery (Show FREE in checkout)</option>
-                    <option value="paid">Fixed Delivery Charge (₹)</option>
-                  </select>
-                  <p
-                    style={{
-                      fontSize: '11px',
-                      color: 'var(--md-sys-color-outline)',
-                      margin: '5px 0 0 0'
-                    }}
-                  >
-                    When Not Set, shoppers won&apos;t see any delivery line or free-shipping
-                    promise.
-                  </p>
-                </div>
+                {STORE_CHARGE_FIELDS.map((field) => {
+                  const selectedMode = settingsDraft[field.modeKey] || 'not_set';
+                  return (
+                    <div key={field.key}>
+                      <label
+                        style={{
+                          fontSize: '12px',
+                          fontWeight: '600',
+                          display: 'block',
+                          marginBottom: '6px'
+                        }}
+                      >
+                        {field.label}
+                      </label>
+                      <select
+                        value={selectedMode}
+                        onChange={(e) => {
+                          const nextMode = e.target.value;
+                          setSettingsDraft({
+                            ...settingsDraft,
+                            [field.modeKey]: nextMode,
+                            [field.amountKey]:
+                              nextMode === 'paid' ? settingsDraft[field.amountKey] || '' : 0
+                          });
+                        }}
+                        style={inputStyle}
+                      >
+                        <option value="not_set">{field.notSetOption}</option>
+                        <option value="free">{field.freeOption}</option>
+                        <option value="paid">{field.paidOption}</option>
+                      </select>
+                      <p
+                        style={{
+                          fontSize: '11px',
+                          color: 'var(--md-sys-color-outline)',
+                          margin: '5px 0 0 0'
+                        }}
+                      >
+                        {field.helperText}
+                      </p>
 
-                {(settingsDraft.deliveryMode || 'not_set') === 'paid' && (
-                  <div>
-                    <label
-                      style={{
-                        fontSize: '12px',
-                        fontWeight: '600',
-                        display: 'block',
-                        marginBottom: '6px'
-                      }}
-                    >
-                      Fixed Delivery Fee (₹)
-                    </label>
-                    <input
-                      type="number"
-                      min="1"
-                      step="1"
-                      placeholder="e.g. 120"
-                      value={settingsDraft.deliveryCharge || ''}
-                      onChange={(e) =>
-                        setSettingsDraft({ ...settingsDraft, deliveryCharge: e.target.value })
-                      }
-                      style={inputStyle}
-                    />
-                  </div>
-                )}
+                      {selectedMode === 'paid' && (
+                        <div style={{ marginTop: '10px' }}>
+                          <label
+                            style={{
+                              fontSize: '12px',
+                              fontWeight: '600',
+                              display: 'block',
+                              marginBottom: '6px'
+                            }}
+                          >
+                            {field.amountLabel}
+                          </label>
+                          <input
+                            type="number"
+                            min="1"
+                            step="1"
+                            placeholder={field.placeholder}
+                            value={settingsDraft[field.amountKey] || ''}
+                            onChange={(e) =>
+                              setSettingsDraft({
+                                ...settingsDraft,
+                                [field.amountKey]: e.target.value
+                              })
+                            }
+                            style={inputStyle}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
 
                 <button
                   type="submit"
