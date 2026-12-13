@@ -1,7 +1,7 @@
 // Netlify Serverless Function for Telegram Order Dispatch
 // Safe for Netlify production: hides bot token from client browser bundle
 
-exports.handler = async function (event) {
+export const handler = async function (event) {
   if (event.httpMethod !== 'POST') {
     return {
       statusCode: 405,

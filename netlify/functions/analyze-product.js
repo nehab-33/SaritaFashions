@@ -530,7 +530,7 @@ async function callGeminiProvider({ apiKey, model, prompt, imageDataUrl }) {
   return { rawText: text, resolvedModel: model };
 }
 
-exports.handler = async function (event) {
+export const handler = async function (event) {
   if (event.httpMethod !== 'POST') {
     return jsonResponse(405, { ok: false, error: 'Method Not Allowed' });
   }
