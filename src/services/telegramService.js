@@ -1,7 +1,9 @@
+import { postServerlessJson } from './serverlessClient';
+
 /**
  * Telegram Notification Service
- * Works seamlessly both locally (via client-side fetch or proxy)
- * and in Netlify Production (via secure Netlify Function or direct API)
+ * Works seamlessly locally (via Netlify/Vercel CLI or direct API fallback)
+ * and in production on both Netlify Functions and Vercel `/api` routes.
  */
 
 export const TELEGRAM_CONFIG = {
@@ -65,19 +67,11 @@ function escapeMarkdown(text = '') {
 export async function sendOrderToTelegram(order) {
   const message = formatTelegramOrderMessage(order);
 
-  // 1. Try Netlify Serverless Function if deployed on Netlify
-  try {
-    const netlifyRes = await fetch('/.netlify/functions/telegram-order', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ order, message })
-    });
-    if (netlifyRes.ok) {
-      console.log('Order notification sent via Netlify Function');
-      return { success: true, method: 'netlify' };
-    }
-  } catch {
-    // If running in local dev without Netlify CLI, fallback to direct fetch or simulation
+  // 1. Try Netlify Function or Vercel /api route
+  const serverlessResult = await postServerlessJson('telegram-order', { order, message });
+  if (serverlessResult.found && serverlessResult.res.ok) {
+    console.log(`Order notification processed via ${serverlessResult.platform} serverless route`);
+    return { success: true, method: serverlessResult.platform };
   }
 
   // 2. Direct Telegram API call (if bot token is configured)

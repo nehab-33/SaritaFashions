@@ -1,4 +1,5 @@
 import { getAdminIdToken } from './firebase';
+import { postServerlessJson } from './serverlessClient';
 
 /**
  * Compresses an image File in browser canvas to keep serverless AI vision payloads fast (<250KB).
@@ -36,8 +37,8 @@ export async function compressImageForAi(file, maxDimension = 1024, quality = 0.
 }
 
 /**
- * Calls the admin-authenticated Netlify Function (`Groq -> OpenRouter -> Gemini`)
- * to extract product details from a photo or product URL + optional caption hint.
+ * Calls the admin-authenticated serverless AI endpoint (`Groq -> OpenRouter -> Gemini`)
+ * across both Netlify Functions and Vercel `/api` routes.
  */
 export async function analyzeProductWithAi({
   mode = 'photo',
@@ -48,35 +49,30 @@ export async function analyzeProductWithAi({
   mirrorToCloudinary = true
 }) {
   const idToken = await getAdminIdToken();
-  const res = await fetch('/.netlify/functions/analyze-product', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${idToken}`
-    },
-    body: JSON.stringify({
+  const result = await postServerlessJson(
+    'analyze-product',
+    {
       mode,
       imageBase64,
       imageUrl,
       productUrl,
       captionHint,
       mirrorToCloudinary
-    })
-  });
+    },
+    { Authorization: `Bearer ${idToken}` }
+  );
 
-  const contentType = res.headers.get('content-type') || '';
-  if (!contentType.includes('application/json')) {
-    if (res.status === 404) {
+  if (!result.found) {
+    if (result.lastStatus === 404 || result.lastStatus === 200) {
       throw new Error(
-        'AI serverless endpoint not active here. Run `npx netlify dev` locally or test on your Netlify deployment.'
+        'AI serverless endpoint not active here. Run `npx netlify dev` or `npx vercel dev` locally, or test on your Netlify/Vercel deployment.'
       );
     }
-    throw new Error(`Unexpected response from AI endpoint (HTTP ${res.status}).`);
+    throw new Error(`Unexpected response from AI endpoint (HTTP ${result.lastStatus}).`);
   }
 
-  const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data?.error || `AI analysis failed (HTTP ${res.status}).`);
+  if (!result.res.ok) {
+    throw new Error(result.data?.error || `AI analysis failed (HTTP ${result.res.status}).`);
   }
-  return data;
+  return result.data;
 }
